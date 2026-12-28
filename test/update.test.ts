@@ -135,18 +135,21 @@ import {
   assert.deepEqual(resolveUpdateDisplay(aiUpdate, "fallback"), {
     text: "Fallback first paragraph",
     pending: false,
+    fallback: true,
     nextSteps: [],
     moreCount: 0,
   });
   assert.deepEqual(resolveUpdateDisplay(aiUpdate, "recap"), {
     text: "Added rate limits and tests.",
     pending: false,
+    fallback: false,
     nextSteps: [],
     moreCount: 0,
   });
   assert.deepEqual(resolveUpdateDisplay(aiUpdate, "recap-next"), {
     text: "Added rate limits and tests.",
     pending: false,
+    fallback: false,
     nextSteps: ["Open the PR", "Review config"],
     moreCount: 1,
   });
@@ -159,12 +162,14 @@ import {
   assert.deepEqual(resolveUpdateDisplay(emojiUpdate, "fallback"), {
     text: "Fallback",
     pending: false,
+    fallback: true,
     nextSteps: [],
     moreCount: 0,
   });
   assert.deepEqual(resolveUpdateDisplay(emojiUpdate, "recap-next"), {
     text: "Recap done",
     pending: false,
+    fallback: false,
     nextSteps: ["Do this"],
     moreCount: 0,
   });
@@ -177,16 +182,33 @@ import {
     generatedAt: 1,
   };
   assert.equal(resolveUpdateDisplay(pending, "fallback")?.pending, false);
+  assert.equal(resolveUpdateDisplay(pending, "fallback")?.fallback, true);
   assert.equal(resolveUpdateDisplay(pending, "fallback")?.text, "Fallback while pending");
   assert.deepEqual(resolveUpdateDisplay(pending, "recap"), {
     text: "Fallback while pending",
     pending: true,
+    fallback: true,
     nextSteps: [],
     moreCount: 0,
   });
   assert.deepEqual(resolveUpdateDisplay(pending, "recap-next"), {
     text: "Fallback while pending",
     pending: true,
+    fallback: true,
+    nextSteps: [],
+    moreCount: 0,
+  });
+  const fallbackUpdate: InboxUpdate = {
+    turnId: "t4",
+    status: "fallback",
+    fallback: "Fallback result",
+    nextSteps: [],
+    generatedAt: 1,
+  };
+  assert.deepEqual(resolveUpdateDisplay(fallbackUpdate, "recap-next"), {
+    text: "Fallback result",
+    pending: false,
+    fallback: true,
     nextSteps: [],
     moreCount: 0,
   });
@@ -202,6 +224,7 @@ import {
   assert.deepEqual(resolveUpdateDisplay(errorUpdate, "recap-next"), {
     text: "TypeScript error in upload.ts",
     pending: false,
+    fallback: false,
     nextSteps: [],
     moreCount: 0,
   });

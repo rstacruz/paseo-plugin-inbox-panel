@@ -1196,7 +1196,7 @@ function UpdatePanel({ theme, faded, display }: { theme: PluginTheme; faded: boo
           {display.pending ? (
             <Spinning name="LoaderCircle" color={theme.colors.accent} size={12} />
           ) : (
-            <Icon name="MessageSquare" size={12} color={theme.colors.foregroundMuted} />
+            <Icon name={display.fallback ? "Quote" : "MessageSquare"} size={12} color={theme.colors.foregroundMuted} />
           )}
         </View>
         <Text numberOfLines={2} style={{ flex: 1, color: theme.colors.foreground, fontSize: FONT.meta, lineHeight: 17 }}>

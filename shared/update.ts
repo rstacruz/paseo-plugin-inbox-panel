@@ -257,6 +257,7 @@ ${source}
 export interface UpdateDisplay {
   text: string;
   pending: boolean;
+  fallback: boolean;
   nextSteps: string[];
   moreCount: number;
 }
@@ -273,15 +274,25 @@ export function resolveUpdateDisplay(update: InboxUpdate | undefined | null, mod
 
   if (update.status === "error") {
     const text = recap || fallback;
-    return text ? { text, pending: false, nextSteps: [], moreCount: 0 } : null;
+    return text ? { text, pending: false, fallback: false, nextSteps: [], moreCount: 0 } : null;
   }
-  if (mode === "fallback") return fallback ? { text: fallback, pending: false, nextSteps: [], moreCount: 0 } : null;
-  if (update.status === "pending") return fallback ? { text: fallback, pending: true, nextSteps: [], moreCount: 0 } : null;
+  if (mode === "fallback") {
+    return fallback ? { text: fallback, pending: false, fallback: true, nextSteps: [], moreCount: 0 } : null;
+  }
+  if (update.status === "pending") {
+    return fallback ? { text: fallback, pending: true, fallback: true, nextSteps: [], moreCount: 0 } : null;
+  }
   const text = recap || fallback;
   if (!text) return null;
-  if (mode === "recap") return { text, pending: false, nextSteps: [], moreCount: 0 };
+  if (mode === "recap") return { text, pending: false, fallback: !recap, nextSteps: [], moreCount: 0 };
   const visible = update.status === "ai" ? steps : [];
-  return { text, pending: false, nextSteps: visible.slice(0, 2), moreCount: Math.max(0, visible.length - 2) };
+  return {
+    text,
+    pending: false,
+    fallback: !recap,
+    nextSteps: visible.slice(0, 2),
+    moreCount: Math.max(0, visible.length - 2),
+  };
 }
 
 /** Update panels only render in Inbox and Pinned, and never in mode none. */

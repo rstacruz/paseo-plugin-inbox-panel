@@ -49,6 +49,7 @@ async function main() {
   assert.ok(demo.includes("Update details"), "demo shows the display options button");
   for (const label of [
     "MessageSquare",
+    "Quote",
     "CornerDownRight",
     "LoaderCircle",
     "SlidersHorizontal",
