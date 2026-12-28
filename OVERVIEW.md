@@ -52,20 +52,17 @@ Pinned and Inbox have no heading and do not collapse. Running, Snoozed and Settl
 
 ## Finished vs settled
 
+![Finished rows and the Settled drawer](assets/screenshot-settled.png)
+
 - There is no "mark as read". Settling moves an agent to Settled and leaves its workspace in Paseo.
 - A finished agent you have not handled yet shows a green dot with how long ago it finished.
 - Opening an agent does not settle it. Keep an unread agent open for 5 seconds with the window visible to mark it read: the green dot clears and the row dims, but it stays in Inbox until you settle it. Right-click → Mark as unread undoes that.
 - Settling a running agent queues the settle: it keeps running with a settle mark until the turn ends. A failure or approval request cancels the queue; Cancel settle undoes it.
 - **Archive workspace** in the row menu is the only action that archives the workspace in Paseo itself.
 
-## Rows
-
-- **Title line**: the title, a pin icon when pinned (click to unpin), and a status — Needs you, running elapsed time, Failed, Woke, or a green dot for an unread finished agent. Without a status it shows how long ago; snoozed rows show their wake time, earliest first.
-- **Meta line**: project and, in All hosts mode, the host. A pull request shows its state, number, and failing checks; click it to open. The rest of the row opens the workspace.
-- **Menu**: on the title line, or at the bottom right in Minimal mode, always visible including on mobile.
-- **Update subtitle**: in non-Minimal modes, rows with a recap or running prompt show it under the title. Minimal mode hides it and keeps the compact row.
-
 ## Avatars
+
+![Mesh Foundry avatars beside row titles](assets/screenshot-overview.png)
 
 Each row can show an optional 32 px round Mesh Foundry avatar to the left of the title. It is seeded from the workspace, so it stays the same across reloads and hosts, and drawn locally as inline SVG. Toggle **Show avatars** in the options menu; off by default.
 
