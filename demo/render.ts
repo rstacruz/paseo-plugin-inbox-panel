@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import type { PluginWorkspaceSnapshot } from "@getpaseo/plugin";
 import type { InboxEntry, InboxStateMap, UpdateMode } from "../shared/contract";
 import { firstParagraph, resolveUpdateDisplay, showsRunningPanel, showsUpdatePanel, type UpdateDisplay } from "../shared/update";
+import { meshAvatarSvg } from "../client/mesh-avatar";
 import {
   SECTION_ORDER,
   activityTime,
@@ -402,10 +403,28 @@ export interface PanelSpec {
   updateMode?: UpdateMode;
   /** Show each row's host name under the project (All hosts mode). */
   hostLabels?: boolean;
+  /** Show the 32 px Mesh Foundry avatar beside each row; defaults to false, as in the plugin. */
+  showAvatars?: boolean;
 }
 
 const esc = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const avatarSymbolId = (id: string) => `avatar-${id.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+
+/** One hidden symbol per workspace referenced by the page's rows. */
+function renderAvatarDefs(fx: Fixture, markup: string) {
+  const seen = new Set<string>();
+  const symbols: string[] = [];
+  for (const ws of fx.workspaces) {
+    const id = avatarSymbolId(ws.id);
+    if (seen.has(id) || !markup.includes(`#${id}"`)) continue;
+    seen.add(id);
+    const inner = meshAvatarSvg(ws.id).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+    symbols.push(`<symbol id="${id}" viewBox="0 0 32 32">${inner}</symbol>`);
+  }
+  return `<svg class="avatar-defs" width="0" height="0" aria-hidden="true"><defs>${symbols.join("")}</defs></svg>`;
+}
 
 const PATHS: Record<string, string> = {
   Inbox:
@@ -448,9 +467,9 @@ const PATHS: Record<string, string> = {
   SlidersHorizontal:
     '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
   MessageSquare: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  MessageCircleMore:
+    '<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/>',
   User: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
-  Quote:
-    '<path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/>',
   CornerDownRight: '<polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/>',
 };
 
@@ -498,7 +517,7 @@ function renderRunningPanel(promptText: string | undefined, metaHtml: string) {
 function renderUpdatePanel(display: UpdateDisplay, metaHtml: string) {
   const iconHtml = display.pending
     ? `<span class="update-ic spin accent" aria-hidden="true">${icon("LoaderCircle", 12)}</span>`
-    : `<span class="update-ic muted" aria-hidden="true">${icon(display.fallback ? "Quote" : "MessageSquare", 12)}</span>`;
+    : `<span class="update-ic muted" aria-hidden="true">${icon(display.fallback ? "MessageCircleMore" : "MessageSquare", 12)}</span>`;
   const steps = display.nextSteps.length
     ? `<div class="update-steps"><span class="update-ic accent" aria-hidden="true">${icon("CornerDownRight", 12)}</span><span class="update-text">${display.nextSteps
         .map((step, index) => `${index > 0 ? '<span class="update-muted"> · </span>' : ""}${esc(step)}`)
@@ -521,6 +540,7 @@ function renderRow(
   hostLabel: string | null,
   now: number,
   updateMode: UpdateMode,
+  showAvatars: boolean,
 ) {
   const { ws, entry } = row;
   const status = rowStatus(ws, entry, section, now);
@@ -579,18 +599,27 @@ function renderRow(
   if (section === "working") rowClasses.push("working");
   if (isMinimal) rowClasses.push("minimal");
   if (flags.dim) rowClasses.push("dim");
+  if (showAvatars) rowClasses.push("avatars");
   const mainClasses = ["row-main"];
   if (flags.active) mainClasses.push("active");
   if (flags.hovered) mainClasses.push("hovered");
+  const avatarHtml = showAvatars
+    ? `<span class="row-avatar" aria-hidden="true"><svg viewBox="0 0 32 32" width="32" height="32"><use href="#${avatarSymbolId(ws.id)}"/></svg></span>`
+    : "";
 
   return `<div class="${rowClasses.join(" ")}">
       <div class="${mainClasses.join(" ")}">
-        <div class="row-top">
-          <span class="row-title">${esc(title)}</span>
-          <div class="row-top-meta">${pin}<div class="row-slot">${slot}</div>${isMinimal ? "" : menuButton}</div>
+        <div class="row-layout">
+          ${avatarHtml}
+          <div class="row-content">
+            <div class="row-top">
+              <span class="row-title">${esc(title)}</span>
+              <div class="row-top-meta">${pin}<div class="row-slot">${slot}</div>${isMinimal ? "" : menuButton}</div>
+            </div>
+            ${bottomHtml}
+            ${panelHtml}
+          </div>
         </div>
-        ${bottomHtml}
-        ${panelHtml}
         ${isMinimal ? menuButton : ""}
       </div>
       ${chips}
@@ -601,6 +630,7 @@ export function renderPanel(fx: Fixture, spec: PanelSpec, now = NOW) {
   const ordered = orderedSections(fx, now);
   const chunks: string[] = [];
   const updateMode = spec.updateMode ?? "fallback";
+  const showAvatars = spec.showAvatars ?? false;
 
   let shelfStarted = false;
   for (const section of SECTION_ORDER) {
@@ -656,7 +686,7 @@ export function renderPanel(fx: Fixture, spec: PanelSpec, now = NOW) {
         const hostLabel = spec.hostLabels
           ? (fx.hosts.find((h) => h.serverId === row.ws.hostId)?.label ?? row.ws.hostId)
           : null;
-        items.push(renderRow(fx, section, row, flags, hostLabel, now, updateMode));
+        items.push(renderRow(fx, section, row, flags, hostLabel, now, updateMode, showAvatars));
       }
       if (section === "settled" && total > rows.length) {
         const label = `Show more (${total - rows.length} left)`;
@@ -750,6 +780,15 @@ const PANEL_CSS = `
   .row-main { position: relative; min-height: 58px; border-radius: 8px; padding: 2px 0 6px; }
   .row-main.active { background: var(--active); }
   .row-main.hovered:not(.active) { background: var(--hover); }
+  .row-layout { display: flex; align-items: flex-start; }
+  .row.avatars .row-layout { padding-top: 3px; }
+  .row-avatar { flex: 0 0 auto; width: 32px; height: 32px; margin: 7px 12px 0 10px; border-radius: 50%; overflow: hidden; }
+  .row-avatar svg { display: block; width: 32px; height: 32px; }
+  .row-content { flex: 1; min-width: 0; }
+  .row.avatars .row-content { padding-bottom: 3px; }
+  .row.avatars .row-top { padding-left: 0; }
+  .row.avatars .row-bottom { padding-left: 0; }
+  .avatar-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
   .row-top { display: flex; align-items: center; height: 28px; padding: 2px 4px 0 10px; }
   .row.minimal .row-top { padding-right: 6.5px; }
   .row-top-meta { display: flex; align-items: center; height: 28px; flex: 0 0 auto; }
@@ -781,10 +820,13 @@ const PANEL_CSS = `
     background: transparent; border: 0; padding: 0; cursor: pointer;
   }
   .row-menu.absolute { position: absolute; right: 4px; top: 28px; }
+  .row.avatars .row-menu.absolute { top: 31px; }
   .row-main.hovered .row-menu, .row-main.menu-open .row-menu { color: var(--fg); }
   .update-inline { display: block; }
   .update-body { padding: 2px 10px 0 10px; }
   .update-meta { display: flex; align-items: center; gap: 6px; padding: 6px 8px 0 10px; }
+  .row.avatars .update-body { padding-left: 0; }
+  .row.avatars .update-meta { padding-left: 0; }
   .update-meta .row-meta { flex: 1; min-width: 0; }
   .update-recap, .update-steps { display: flex; align-items: flex-start; gap: 6px; }
   .update-steps { margin-top: 3px; }
@@ -828,8 +870,10 @@ const PANEL_CSS = `
 export function renderDemoPage(fx: Fixture = fixture, now = NOW) {
   const spec: PanelSpec = {
     updateMode: "recap",
+    showAvatars: true,
     inbox: { flags: { "rate-limit": { active: true } } },
   };
+  const panel = renderPanel(fx, spec, now);
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -847,7 +891,8 @@ ${PANEL_CSS}
 </style>
 </head>
 <body>
-  <div class="demo-shot">${renderPanel(fx, spec, now)}</div>
+  ${renderAvatarDefs(fx, panel)}
+  <div class="demo-shot">${panel}</div>
 </body>
 </html>
 `;
@@ -887,7 +932,7 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
       headline: "Your agents, sorted like email",
       sub: "What needs you stays in the inbox. Settle it when you're finished, snooze or pin the rest.",
       scale: 0.94,
-      spec: { updateMode: "recap" },
+      spec: { updateMode: "recap", showAvatars: true },
     },
     {
       id: "hosts",
@@ -896,6 +941,7 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
       scale: 1.13,
       spec: {
         updateMode: "recap",
+        showAvatars: true,
         hostLabels: true,
         pinned: hidden,
         inbox: {
@@ -911,6 +957,7 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
       scale: 1.23,
       spec: {
         updateMode: "recap",
+        showAvatars: true,
         hostLabels: true,
         pinned: hidden,
         inbox: {
@@ -925,6 +972,7 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
       sub: "One hour, three hours, tomorrow morning, next Monday, or any custom number of hours or days.",
       scale: 1.13,
       spec: {
+        showAvatars: true,
         pinned: hidden,
         working: hidden,
         inbox: {
@@ -945,6 +993,7 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
       sub: "Settled agents return when they start running again or need you. Undo any row back to the inbox.",
       scale: 1.7,
       spec: {
+        showAvatars: true,
         pinned: hidden,
         inbox: { shown: [], total: 0 },
         working: hidden,
@@ -974,6 +1023,7 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
   </section>`,
   );
 
+  const framesHtml = rendered.join("\n\n");
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -986,7 +1036,8 @@ ${FRAME_CSS}
 </style>
 </head>
 <body>
-${rendered.join("\n\n")}
+${renderAvatarDefs(fx, framesHtml)}
+${framesHtml}
 </body>
 </html>
 `;

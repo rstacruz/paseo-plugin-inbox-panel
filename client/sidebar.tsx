@@ -7,6 +7,7 @@ import type { PluginSidebarViewProps, WorkspaceRef } from "@getpaseo/plugin/clie
 import { copyText as copyToClipboard, Icon, ScrollView, useToast } from "@getpaseo/plugin/client/ui";
 import { openExternalUrl, useAgents, useHosts, usePaseo, useRpc, useSettings, useSubscription, useWorkspace, useWorkspaces } from "@getpaseo/plugin/client";
 import type { PluginTheme } from "@getpaseo/plugin";
+import { MeshAvatar } from "./avatar";
 import { actionRpc, prefsSettings, stateSubscription, type InboxOp, type InboxStateMap, type Prefs, type UpdateMode } from "../shared/contract";
 import { lastUserPrompt, resolveUpdateDisplay, showsRunningPanel, showsUpdatePanel, updateModeOf, type UpdateDisplay } from "../shared/update";
 import {
@@ -71,6 +72,12 @@ const ROW_BOTTOM_RIGHT_INSET = ROW_MENU_RIGHT + ROW_MENU_SIZE - 1;
 const ROW_MENU_TOP = LINE1_H - 2;
 /** Minimum row height so the absolute menu button fits below the title line in Minimal mode. */
 const MIN_ROW_H = ROW_MENU_TOP + ROW_MENU_SIZE + ROW_MENU_BOTTOM;
+/** Avatar column beside rows: 32 px circle, 10 px from the row top (a 3 px layout inset plus a 7 px nudge), 10 px from the left and 12 px before text. Text gets 3 px below so its top and bottom gaps match. */
+const AVATAR_TOP_PAD = 3;
+const AVATAR_NUDGE = 7;
+const AVATAR_BOTTOM_PAD = 3;
+const AVATAR_LEFT = 10;
+const AVATAR_GAP = 12;
 /** Fixed top bar above the scrolling list. */
 const TOP_BAR_H = 38;
 const HOST_POPOVER_W = 220;
@@ -270,11 +277,13 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   const prefs = useSettings(prefsSettings);
   const [hostId, setHostId] = useState<string | null>(null);
   const [updateMode, setUpdateMode] = useState<UpdateMode>("fallback");
+  const [showAvatars, setShowAvatars] = useState(false);
   const [popover, setPopover] = useState<"host" | "display" | null>(null);
   const pickedHost = useRef(false);
   const pickedMode = useRef(false);
+  const pickedAvatars = useRef(false);
   const adoptedPrefs = useRef(false);
-  const pendingPrefs = useRef<Partial<Pick<Prefs, "hostId" | "updateMode">>>({});
+  const pendingPrefs = useRef<Partial<Pick<Prefs, "hostId" | "updateMode" | "showAvatars">>>({});
   useEffect(() => {
     if (prefs.status !== "ready" && prefs.status !== "invalid") return;
     if (!adoptedPrefs.current && prefs.status === "ready") {
@@ -282,17 +291,18 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
       const pending = pendingPrefs.current;
       if (!pickedHost.current && !("hostId" in pending)) setHostId(prefs.values.hostId);
       if (!pickedMode.current && !("updateMode" in pending)) setUpdateMode(updateModeOf(prefs.values));
+      if (!pickedAvatars.current && !("showAvatars" in pending)) setShowAvatars(prefs.values.showAvatars);
     }
     const pending = pendingPrefs.current;
-    if ("hostId" in pending || "updateMode" in pending) {
+    if ("hostId" in pending || "updateMode" in pending || "showAvatars" in pending) {
       pendingPrefs.current = {};
-      const base = prefs.status === "ready" ? prefs.values : { hostId: null, updateMode: undefined };
+      const base = prefs.status === "ready" ? prefs.values : { hostId: null, updateMode: undefined, showAvatars: false };
       void prefs.save({ ...base, ...pending }, prefs.revision);
     }
   }, [prefs]);
-  const savePrefs = (patch: Partial<Pick<Prefs, "hostId" | "updateMode">>) => {
+  const savePrefs = (patch: Partial<Pick<Prefs, "hostId" | "updateMode" | "showAvatars">>) => {
     if (prefs.status === "ready" || prefs.status === "invalid") {
-      const base = prefs.status === "ready" ? prefs.values : { hostId: null, updateMode: undefined };
+      const base = prefs.status === "ready" ? prefs.values : { hostId: null, updateMode: undefined, showAvatars: false };
       void prefs.save({ ...base, ...pendingPrefs.current, ...patch }, prefs.revision);
       pendingPrefs.current = {};
       return;
@@ -308,6 +318,11 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
     pickedMode.current = true;
     setUpdateMode(mode);
     savePrefs({ updateMode: mode });
+  };
+  const pickShowAvatars = (value: boolean) => {
+    pickedAvatars.current = true;
+    setShowAvatars(value);
+    savePrefs({ showAvatars: value });
   };
   // A saved host that no longer exists (removed host) falls back to all hosts.
   const activeHost = hostId != null && (hosts.length === 0 || hosts.some((h) => h.serverId === hostId)) ? hostId : null;
@@ -410,6 +425,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
                     colors={colors}
                     hostLabel={showHost ? (hostLabels.get(ref.hostId) ?? ref.hostId) : null}
                     updateMode={updateMode}
+                    showAvatars={showAvatars}
                     spaced={updateMode !== "none" && index > 0}
                     openMenu={openMenu}
                     menuOpen={menu?.rowId === ref.id}
@@ -451,8 +467,10 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
         theme={theme}
         colors={colors}
         mode={updateMode}
+        showAvatars={showAvatars}
         size={size}
         onPick={pickUpdateMode}
+        onToggleAvatars={pickShowAvatars}
         onClose={() => setPopover(null)}
       />
     ) : null}
@@ -640,7 +658,7 @@ function PopoverChoice({
   label: string;
   selected: boolean;
   online?: boolean;
-  role?: "radio" | "button";
+  role?: "radio" | "button" | "checkbox";
   onPress: () => void;
 }) {
   const [ref, hover] = useHover();
@@ -649,7 +667,7 @@ function PopoverChoice({
       <Pressable
         accessibilityRole={role}
         accessibilityLabel={label}
-        accessibilityState={role === "radio" ? { checked: selected } : { selected }}
+        accessibilityState={role === "button" ? { selected } : { checked: selected }}
         onPress={onPress}
         style={[
           {
@@ -731,43 +749,49 @@ function DisplayPopoverLayer({
   theme,
   colors,
   mode,
+  showAvatars,
   size,
   onPick,
+  onToggleAvatars,
   onClose,
 }: {
   theme: PluginTheme;
   colors: Colors;
   mode: UpdateMode;
+  showAvatars: boolean;
   size: { width: number; height: number };
   onPick: (mode: UpdateMode) => void;
+  onToggleAvatars: (value: boolean) => void;
   onClose: () => void;
 }) {
   return (
     <OverlayPopover theme={theme} size={size} align="right" width={DISPLAY_POPOVER_W} onClose={onClose}>
-      <View accessibilityRole="radiogroup" style={{ gap: 1 }}>
-        <Text
-          style={{
-            color: theme.colors.foregroundMuted,
-            fontSize: 11,
-            fontWeight: "600",
-            paddingHorizontal: 8,
-            paddingTop: 2,
-            paddingBottom: 4,
-          }}
-        >
-          Update details
-        </Text>
-        {UPDATE_MODES.map((option) => (
-          <PopoverChoice
-            key={option.mode}
-            theme={theme}
-            colors={colors}
-            role="radio"
-            label={option.label}
-            selected={mode === option.mode}
-            onPress={() => onPick(option.mode)}
-          />
-        ))}
+      <View style={{ gap: 1 }}>
+        <View accessibilityRole="radiogroup" style={{ gap: 1 }}>
+          <Text
+            style={{
+              color: theme.colors.foregroundMuted,
+              fontSize: 11,
+              fontWeight: "600",
+              paddingHorizontal: 8,
+              paddingTop: 2,
+              paddingBottom: 4,
+            }}
+          >
+            Update details
+          </Text>
+          {UPDATE_MODES.map((option) => (
+            <PopoverChoice
+              key={option.mode}
+              theme={theme}
+              colors={colors}
+              role="radio"
+              label={option.label}
+              selected={mode === option.mode}
+              onPress={() => onPick(option.mode)}
+            />
+          ))}
+        </View>
         <Text
           style={{
             color: theme.colors.foregroundMuted,
@@ -780,6 +804,15 @@ function DisplayPopoverLayer({
         >
           Message shows the first paragraph; recap uses the small model and adds next steps when available.
         </Text>
+        <View style={{ height: 1, backgroundColor: theme.colors.border, marginHorizontal: 6, marginVertical: 6 }} />
+        <PopoverChoice
+          theme={theme}
+          colors={colors}
+          role="checkbox"
+          label="Show avatars"
+          selected={showAvatars}
+          onPress={() => onToggleAvatars(!showAvatars)}
+        />
       </View>
     </OverlayPopover>
   );
@@ -914,6 +947,7 @@ function Row({
   colors,
   hostLabel,
   updateMode,
+  showAvatars,
   spaced,
   openMenu,
   menuOpen,
@@ -928,6 +962,8 @@ function Row({
   /** Host name under the project; null unless in All hosts mode. */
   hostLabel: string | null;
   updateMode: UpdateMode;
+  /** Draw the 32 px avatar beside the row. */
+  showAvatars: boolean;
   /** Whether an extra vertical gap separates this row from the one above. */
   spaced: boolean;
   openMenu: (clientX: number, clientY: number, content: MenuContent, rowId?: string) => void;
@@ -1002,6 +1038,9 @@ function Row({
   // Sideboard-style row menu: always visible by default, highlighted while hovered or open.
   const lit = hovered || menuOpen;
   const open = () => props.navigation.openWorkspace(wsRef);
+  const inset = showAvatars ? 0 : 10;
+  const topPad = showAvatars ? AVATAR_TOP_PAD : 0;
+  const bottomPad = showAvatars ? AVATAR_BOTTOM_PAD : 0;
 
   let settleItem: MenuEntry;
   if (section === "settled") {
@@ -1068,6 +1107,7 @@ function Row({
       title={title}
       lit={lit}
       inline={inline}
+      top={ROW_MENU_TOP + topPad}
       onOpen={(clientX, clientY) => {
         setSnoozeOpen(false);
         setRenaming(false);
@@ -1135,62 +1175,73 @@ function Row({
             webTransition,
           ]}
         >
-          {/* First line: title, then the pin (accent, click to unpin), status and, in active modes, the inline menu. Read and running titles are dimmed (t3code's recede). */}
-          <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 10, paddingRight: updateMode !== "none" ? ROW_MENU_RIGHT : META_RIGHT_INSET, paddingTop: 2, height: LINE1_H }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={title}
-              onPress={open}
-              style={{ flex: 1, minWidth: 0, alignSelf: "stretch", justifyContent: "center" }}
-            >
-              <Text
-                numberOfLines={1}
-                style={{
-                  color: theme.colors.foreground,
-                  fontSize: FONT.title,
-                  fontWeight: titleWeight,
-                }}
-              >
-                {title}
-              </Text>
-            </Pressable>
-            <View style={{ flexDirection: "row", alignItems: "center", height: LINE1_H }}>
-              {pinned ? (
-                <IconButton theme={theme} hoverBg={colors.active} icon="Pin" label="Unpin" size={12} box={20} iconColor={theme.colors.accent} onPress={() => exit("unpin")} />
+          <View style={{ flexDirection: "row", alignItems: "flex-start", paddingTop: topPad }}>
+            {showAvatars ? (
+              <View style={{ marginLeft: AVATAR_LEFT, marginRight: AVATAR_GAP, marginTop: AVATAR_NUDGE }}>
+                <MeshAvatar seed={ws.id} />
+              </View>
+            ) : null}
+            <View style={{ flex: 1, minWidth: 0, paddingBottom: bottomPad }}>
+              {/* First line: title, then the pin (accent, click to unpin), status and, in active modes, the inline menu. Read and running titles are dimmed (t3code's recede). */}
+              <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: inset, paddingRight: updateMode !== "none" ? ROW_MENU_RIGHT : META_RIGHT_INSET, paddingTop: 2, height: LINE1_H }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={title}
+                  onPress={open}
+                  style={{ flex: 1, minWidth: 0, alignSelf: "stretch", justifyContent: "center" }}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      color: theme.colors.foreground,
+                      fontSize: FONT.title,
+                      fontWeight: titleWeight,
+                    }}
+                  >
+                    {title}
+                  </Text>
+                </Pressable>
+                <View style={{ flexDirection: "row", alignItems: "center", height: LINE1_H }}>
+                  {pinned ? (
+                    <IconButton theme={theme} hoverBg={colors.active} icon="Pin" label="Unpin" size={12} box={20} iconColor={theme.colors.accent} onPress={() => exit("unpin")} />
+                  ) : null}
+                  {slot}
+                  {updateMode !== "none" ? rowMenu(true) : null}
+                </View>
+              </View>
+              {/* Without a subtitle, the second line keeps the project/host meta and PR chip; with a subtitle, its footer owns them. */}
+              {!inPanel ? (
+                <View style={{ flexDirection: "row", alignItems: hostLabel ? "flex-start" : "center", gap: 6, minHeight: 24, paddingLeft: inset, paddingRight: updateMode !== "none" ? 8 : ROW_BOTTOM_RIGHT_INSET, paddingTop: 2, paddingBottom: 6 }}>
+                  {badge ? <PullRequestChip theme={theme} badge={badge} /> : null}
+                  <RowMeta theme={theme} label={title} project={ws.projectDisplayName} hostLabel={hostLabel} onPress={open} />
+                </View>
               ) : null}
-              {slot}
-              {updateMode !== "none" ? rowMenu(true) : null}
+              {updateDisplay ? (
+                <UpdatePanel
+                  theme={theme}
+                  display={updateDisplay}
+                  label={title}
+                  project={ws.projectDisplayName}
+                  hostLabel={hostLabel}
+                  badge={badge}
+                  inset={inset}
+                  onOpen={open}
+                />
+              ) : inRunningPanel ? (
+                <RunningPanel
+                  wsRef={wsRef}
+                  lastPromptAt={ws.lastPromptAt}
+                  theme={theme}
+                  label={title}
+                  project={ws.projectDisplayName}
+                  hostLabel={hostLabel}
+                  badge={badge}
+                  inset={inset}
+                  onOpen={open}
+                />
+              ) : null}
             </View>
           </View>
-          {/* Without a subtitle, the second line keeps the project/host meta and PR chip; with a subtitle, its footer owns them. */}
-          {!inPanel ? (
-            <View style={{ flexDirection: "row", alignItems: hostLabel ? "flex-start" : "center", gap: 6, minHeight: 24, paddingLeft: 10, paddingRight: updateMode !== "none" ? 8 : ROW_BOTTOM_RIGHT_INSET, paddingTop: 2, paddingBottom: 6 }}>
-              {badge ? <PullRequestChip theme={theme} badge={badge} /> : null}
-              <RowMeta theme={theme} label={title} project={ws.projectDisplayName} hostLabel={hostLabel} onPress={open} />
-            </View>
-          ) : null}
-          {updateDisplay ? (
-            <UpdatePanel
-              theme={theme}
-              display={updateDisplay}
-              label={title}
-              project={ws.projectDisplayName}
-              hostLabel={hostLabel}
-              badge={badge}
-              onOpen={open}
-            />
-          ) : inRunningPanel ? (
-            <RunningPanel
-              wsRef={wsRef}
-              lastPromptAt={ws.lastPromptAt}
-              theme={theme}
-              label={title}
-              project={ws.projectDisplayName}
-              hostLabel={hostLabel}
-              badge={badge}
-              onOpen={open}
-            />
-          ) : null}
           {updateMode === "none" ? rowMenu(false) : null}
         </View>
         {renaming ? (
@@ -1225,6 +1276,7 @@ function RunningPanel({
   project,
   hostLabel,
   badge,
+  inset = 10,
   onOpen,
 }: {
   wsRef: WorkspaceRef;
@@ -1234,6 +1286,8 @@ function RunningPanel({
   project: string;
   hostLabel: string | null;
   badge: PullRequestBadge | null;
+  /** Left inset of the subtitle and footer; 0 when an avatar takes that column. */
+  inset?: number;
   onOpen: () => void;
 }) {
   const paseo = usePaseo();
@@ -1268,7 +1322,7 @@ function RunningPanel({
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onOpen} style={{ paddingBottom: 6 }}>
       {prompt ? (
-        <View style={{ paddingLeft: 10, paddingRight: 10, paddingTop: 2 }}>
+        <View style={{ paddingLeft: inset, paddingRight: 10, paddingTop: 2 }}>
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
             <View style={{ height: 17, width: 12, alignItems: "center", justifyContent: "center" }}>
               <Icon name="User" size={12} color={theme.colors.foregroundMuted} />
@@ -1279,7 +1333,7 @@ function RunningPanel({
           </View>
         </View>
       ) : null}
-      <PanelFooter theme={theme} label={label} project={project} hostLabel={hostLabel} badge={badge} />
+      <PanelFooter theme={theme} label={label} project={project} hostLabel={hostLabel} badge={badge} inset={inset} />
     </Pressable>
   );
 }
@@ -1335,15 +1389,17 @@ function PanelFooter({
   project,
   hostLabel,
   badge,
+  inset = 10,
 }: {
   theme: PluginTheme;
   label: string;
   project: string;
   hostLabel: string | null;
   badge: PullRequestBadge | null;
+  inset?: number;
 }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 10, paddingRight: 8, paddingTop: 6 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: inset, paddingRight: 8, paddingTop: 6 }}>
       {badge ? <PullRequestChip theme={theme} badge={badge} /> : null}
       <RowMeta theme={theme} label={label} project={project} hostLabel={hostLabel} />
     </View>
@@ -1358,6 +1414,7 @@ function UpdatePanel({
   project,
   hostLabel,
   badge,
+  inset = 10,
   onOpen,
 }: {
   theme: PluginTheme;
@@ -1366,18 +1423,20 @@ function UpdatePanel({
   project: string;
   hostLabel: string | null;
   badge: PullRequestBadge | null;
+  /** Left inset of the subtitle and footer; 0 when an avatar takes that column. */
+  inset?: number;
   onOpen: () => void;
 }) {
   const muted = theme.colors.foregroundMuted;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onOpen} style={{ paddingBottom: 6 }}>
-      <View style={{ paddingLeft: 10, paddingRight: 10, paddingTop: 2 }}>
+      <View style={{ paddingLeft: inset, paddingRight: 10, paddingTop: 2 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
           <View style={{ height: 17, width: 12, alignItems: "center", justifyContent: "center" }}>
             {display.pending ? (
               <Spinning name="LoaderCircle" color={theme.colors.accent} size={12} />
             ) : (
-              <Icon name={display.fallback ? "Quote" : "MessageSquare"} size={12} color={muted} />
+              <Icon name={display.fallback ? "MessageCircleMore" : "MessageSquare"} size={12} color={muted} />
             )}
           </View>
           <Text
@@ -1407,7 +1466,7 @@ function UpdatePanel({
           </View>
         ) : null}
       </View>
-      <PanelFooter theme={theme} label={label} project={project} hostLabel={hostLabel} badge={badge} />
+      <PanelFooter theme={theme} label={label} project={project} hostLabel={hostLabel} badge={badge} inset={inset} />
     </Pressable>
   );
 }
@@ -1418,12 +1477,15 @@ function RowMenuButton({
   title,
   lit,
   inline = false,
+  top = ROW_MENU_TOP,
   onOpen,
 }: {
   theme: PluginTheme;
   title: string;
   lit: boolean;
   inline?: boolean;
+  /** Top offset of the absolute Minimal-mode button. */
+  top?: number;
   onOpen: (clientX: number, clientY: number) => void;
 }) {
   const ref = useRef<View | null>(null);
@@ -1456,7 +1518,7 @@ function RowMenuButton({
           alignItems: "center",
           justifyContent: "center",
         },
-        inline ? null : { position: "absolute", right: ROW_MENU_RIGHT, top: ROW_MENU_TOP, zIndex: 1 },
+        inline ? null : { position: "absolute", right: ROW_MENU_RIGHT, top, zIndex: 1 },
         webTransition,
       ]}
     >

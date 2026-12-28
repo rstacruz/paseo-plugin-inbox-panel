@@ -1,0 +1,1586 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Mesh foundry</title>
+  <meta name="description" content="A seed-drawn mesh gradient avatar maker. Each seed picks a field, a four-colour palette and its own flow, and every seeded parameter can be tweaked live alongside all 20 palettes. Transparent PNG export, drawn locally with no account, library or image service.">
+  <style>
+/* A dark specimen table: one large soft gradient above a quiet wall of seeds. */
+:root {
+  --ground: #0b0d11;
+  --surface: #14171d;
+  --surface-2: #1b1f27;
+  --surface-hover: #20252f;
+  --ink: #f4f1e9;
+  --ink-quiet: #979fad;
+  --line: #282d37;
+  --line-strong: #3d4451;
+  --button-ink: #0d1015;
+  --focus: #d7e1f0;
+  --shadow-card: 0 30px 70px -50px rgba(0, 0, 0, 0.9);
+  --shadow-preview: drop-shadow(0 22px 34px rgba(0, 0, 0, 0.45));
+  --font-text: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { min-height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 16px/1.5 var(--font-text);
+  -webkit-font-smoothing: antialiased;
+  text-autospace: normal;
+  font-kerning: normal;
+}
+
+::selection { background: var(--ink); color: var(--ground); }
+
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 34px 24px 56px;
+}
+
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 24px;
+}
+
+.masthead h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.lede {
+  margin: 10px 0 0;
+  max-width: 48ch;
+  color: var(--ink-quiet);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.masthead-note {
+  margin: 0;
+  font: 0.74rem/1.4 var(--font-mono);
+  color: var(--ink-quiet);
+  white-space: nowrap;
+}
+
+.workspace { display: block; }
+
+/* Stage */
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 330px) minmax(0, 1fr);
+  gap: 30px;
+  align-items: start;
+  min-width: 0;
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  box-shadow: var(--shadow-card);
+}
+
+.preview-column {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  align-self: start;
+  min-width: 0;
+}
+
+.preview-frame {
+  display: grid;
+  place-items: center;
+  width: min(320px, 100%);
+  aspect-ratio: 1;
+}
+
+.preview-frame canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: var(--shadow-preview);
+}
+
+.caption {
+  margin: 0;
+  max-width: 100%;
+  font: 0.78rem/1.45 var(--font-mono);
+  color: var(--ink-quiet);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.field { min-width: 0; }
+
+.field > label,
+.field-label,
+.fieldset legend {
+  display: block;
+  margin: 0 0 7px;
+  padding: 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-quiet);
+}
+
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.field-head .field-label { margin: 0; }
+
+.field-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.palette-current {
+  max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.source-chip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink-quiet);
+  font: 0.66rem/1.3 var(--font-mono);
+}
+
+.source-chip.is-tweaked {
+  border-color: var(--ink-quiet);
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.seed-row {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.seed-row input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  font: 0.92rem var(--font-mono);
+}
+
+.seed-row input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  border-color: var(--focus);
+}
+
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.palette-option {
+  position: relative;
+  display: block;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.palette-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.palette-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 7px 7px 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.palette-option:hover .palette-card {
+  background: var(--surface-hover);
+  border-color: var(--line-strong);
+}
+
+.palette-bar {
+  display: block;
+  height: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 7px;
+}
+
+.palette-option-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-height: 2.5em;
+  overflow: hidden;
+  color: var(--ink-quiet);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.palette-check {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(11, 13, 17, 0.78);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  color: var(--ink);
+  font-size: 0.68rem;
+  font-weight: 700;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.palette-option input:checked + .palette-card {
+  background: var(--surface-hover);
+  border-color: var(--ink);
+}
+
+.palette-option input:checked + .palette-card .palette-option-name { color: var(--ink); }
+
+.palette-option input:checked + .palette-card .palette-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.palette-option input:focus-visible + .palette-card {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.params-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.params-head h2 {
+  margin: 0;
+  color: var(--ink-quiet);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.params-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.params {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.param-group h3 {
+  margin: 0 0 9px;
+  color: var(--ink-quiet);
+  font: 600 0.68rem/1.3 var(--font-mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.params-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 20px;
+}
+
+.param { min-width: 0; }
+
+.param-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+}
+
+.param-name {
+  color: var(--ink);
+  font: 0.78rem/1.3 var(--font-mono);
+}
+
+.param-note {
+  margin-left: 4px;
+  color: var(--ink-quiet);
+  font: 0.68rem/1.3 var(--font-text);
+}
+
+.param-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink-quiet);
+  font: 0.72rem/1.3 var(--font-mono);
+  white-space: nowrap;
+}
+
+.param.is-tweaked .param-output { color: var(--ink); }
+
+.param-reset {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-quiet);
+  font-size: 0.88rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.param-reset:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.param-reset:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.param input[type="range"] {
+  --slider-track-size: 0.3rem;
+  --slider-thumb-size: 1rem;
+  --slider-track-radius: 999px;
+  --slider-thumb-radius: 50%;
+  --slider-track-color: #5f6b80;
+  --slider-fill-color: #d7e1f0;
+  --slider-thumb-color: var(--ink);
+  --slider-direction: to right;
+
+  --attr-min: 0;
+  --attr-max: 1;
+  --control-value: 0.5;
+  --slider-progress: calc((var(--control-value) - var(--attr-min)) / (var(--attr-max) - var(--attr-min)) * 100%);
+
+  appearance: none;
+  -webkit-appearance: none;
+  inline-size: 100%;
+  block-size: 2rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.param input[type="range"]::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: linear-gradient(
+    var(--slider-direction),
+    var(--slider-fill-color) var(--slider-progress),
+    var(--slider-track-color) var(--slider-progress)
+  );
+}
+
+.param input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  border: 0;
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+}
+
+.param input[type="range"]::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-track-color);
+}
+
+.param input[type="range"]::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-fill-color);
+}
+
+.param input[type="range"]::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border: 0;
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+}
+
+.param input[type="range"]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.segmented-small {
+  padding: 2px;
+  border-radius: 9px;
+}
+
+.segmented-small .seg-option span {
+  min-height: 30px;
+  padding: 0 14px;
+  border-radius: 7px;
+  font: 600 0.74rem/1 var(--font-mono);
+}
+
+.seg-option {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.seg-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.seg-option span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-quiet);
+}
+
+.seg-option input:checked + span {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+.seg-option input:focus-visible + span {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, transform 100ms ease;
+}
+
+.btn:hover {
+  background: var(--surface-hover);
+  border-color: var(--ink-quiet);
+}
+
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.btn:disabled:hover {
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+}
+
+.btn-small {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  font-size: 0.74rem;
+}
+
+.btn.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--button-ink);
+}
+
+.btn.primary:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  opacity: 0.9;
+}
+
+.status {
+  margin: 0;
+  min-height: 1.35em;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--ink-quiet);
+  overflow-wrap: anywhere;
+}
+
+/* Random variants */
+
+.shelf { margin-top: 26px; }
+
+.shelf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 12px;
+  margin-bottom: 16px;
+}
+
+.shelf-head > div { min-width: 0; }
+
+.shelf-head h2 {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.shelf-head p {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--ink-quiet);
+}
+
+.shelf-shuffle {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.78rem;
+}
+
+.shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 16px 14px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  text-align: center;
+  cursor: pointer;
+}
+
+.tile-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 24%;
+  transition: transform 140ms ease;
+}
+
+.tile-art canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tile:hover .tile-art { transform: translateY(-3px); }
+.tile:active .tile-art { transform: translateY(0); }
+
+.tile-name {
+  max-width: 100%;
+  font-size: 0.76rem;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--ink-quiet);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 120ms ease;
+}
+
+.tile:hover .tile-name { color: var(--ink); }
+
+.tile-seed {
+  max-width: 100%;
+  font: 0.64rem/1.2 var(--font-mono);
+  color: var(--ink-quiet);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile.is-active .tile-art {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.tile.is-active .tile-name { color: var(--ink); }
+
+.tile:focus-visible { outline: none; }
+
+.tile:focus-visible .tile-art {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+@media (max-width: 960px) {
+  .stage {
+    grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+    gap: 24px;
+    padding: 22px;
+  }
+
+  .palette-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+    padding: 20px;
+    border-radius: 22px;
+  }
+
+  .preview-column { position: static; align-items: center; }
+  .preview-frame { width: min(260px, 76vw); }
+  .controls { width: 100%; }
+
+  .shelf-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px 10px;
+  }
+}
+
+@media (max-width: 560px) {
+  .params-grid { grid-template-columns: 1fr; }
+  .palette-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px) {
+  .page { padding: 20px 16px 36px; }
+  .masthead { margin-bottom: 18px; }
+  .masthead-note { display: none; }
+  .seed-row input { height: 42px; }
+  .btn { min-height: 42px; }
+  .btn-small { min-height: 32px; }
+  .seg-option span { padding: 0 11px; }
+  .tile { gap: 4px; }
+  .tile-art { border-radius: 24%; }
+  .tile-name { font-size: 0.7rem; }
+  .tile-seed { font-size: 0.58rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <div>
+        <h1>Mesh foundry</h1>
+        <p class="lede">Seed-drawn gradient avatars. Each seed chooses a field — Drift or Facet — a four-colour palette and its own flow, from soft bands to sharp convergences. Tweak any seeded parameter below, or pick from all 20 palettes.</p>
+      </div>
+      <p class="masthead-note">drawn locally · 1024 px png</p>
+    </header>
+
+    <main class="workspace">
+      <section class="stage" aria-label="Mesh avatar preview">
+        <div class="preview-column">
+          <div class="preview-frame">
+            <canvas id="preview" width="720" height="720" role="img" aria-label="Generated gradient avatar preview"></canvas>
+          </div>
+          <p id="caption" class="caption"></p>
+        </div>
+
+        <div class="controls">
+          <div class="field">
+            <label for="seed">Seed</label>
+            <div class="seed-row">
+              <input id="seed" type="text" value="hello" maxlength="48" spellcheck="false" autocomplete="off" autocapitalize="off">
+              <button id="shuffle" class="btn" type="button">Randomise</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <span class="field-label" id="field-label">Field</span>
+              <span class="source-chip" id="field-source">seed</span>
+            </div>
+            <div id="fields" class="segmented" role="radiogroup" aria-labelledby="field-label"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <span class="field-label" id="palette-label">Palette</span>
+              <span class="field-meta">
+                <span id="palette-current" class="palette-current"></span>
+                <span class="source-chip" id="palette-source">seed</span>
+              </span>
+            </div>
+            <div id="palettes" class="palette-grid" role="radiogroup" aria-labelledby="palette-label"></div>
+          </div>
+
+          <div class="params-head">
+            <h2>Parameters</h2>
+            <div class="params-actions">
+              <span id="override-count" class="source-chip is-tweaked" hidden></span>
+              <button id="reset-params" class="btn btn-small" type="button" disabled>Reset to seed</button>
+            </div>
+          </div>
+          <div id="params" class="params"></div>
+
+          <fieldset class="fieldset">
+            <legend>Shape</legend>
+            <div id="shapes" class="segmented"></div>
+          </fieldset>
+
+          <div class="actions">
+            <button id="download-png" class="btn primary" type="button">Download PNG</button>
+            <button id="copy-seed" class="btn" type="button">Copy seed</button>
+          </div>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="shelf" aria-labelledby="shelf-heading">
+        <div class="shelf-head">
+          <div>
+            <h2 id="shelf-heading">Random variants</h2>
+            <p>Tap one to load it above.</p>
+          </div>
+          <button id="shuffle-grid" class="btn shelf-shuffle" type="button">New batch</button>
+        </div>
+        <div id="shelf" class="shelf-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./core.js"></script>
+
+  <script>
+(() => {
+// Canvas rendering for the lab preview, export and variants; the seed math lives in core.js.
+const { TAU, clamp, litColor, makeRng, PALETTES, FIELDS, buildParams } = globalThis.MeshFoundry;
+
+const state = { seed: "hello", shape: "rounded", overrides: {} };
+const SHELF_SIZE = 16;
+const PREVIEW_SIZE = 720;
+const PREVIEW_FIELD_RES = 288;
+const PREVIEW_DRAFT_FIELD_RES = 144;
+const TILE_SIZE = 240;
+const TILE_FIELD_RES = 112;
+const EXPORT_SIZE = 1024;
+const EXPORT_FIELD_RES = 512;
+
+const PARAM_GROUPS = [
+  {
+    id: "warp",
+    title: "Warp & phases",
+    params: [
+      { key: "angle", label: "angle", min: 0, max: TAU, step: 0.01, format: "angle", note: "rotation" },
+      { key: "p1", label: "p1", min: 0, max: TAU, step: 0.01, format: "angle", note: "phase" },
+      { key: "p2", label: "p2", min: 0, max: TAU, step: 0.01, format: "angle", note: "phase" },
+      { key: "p3", label: "p3", min: 0, max: TAU, step: 0.01, format: "angle", note: "phase" },
+      { key: "f1", label: "f1", min: 0, max: 1.5, step: 0.01, format: "decimal", note: "frequency" },
+      { key: "f2", label: "f2", min: 0, max: 1.5, step: 0.01, format: "decimal", note: "frequency" },
+      { key: "amp", label: "amp", min: 0, max: 0.3, step: 0.001, format: "amp", note: "warp amplitude" }
+    ]
+  },
+  {
+    id: "field",
+    title: "Field response",
+    params: [
+      { key: "shift", label: "shift", min: 0, max: 1, step: 0.01, format: "decimal", note: "bands & light" },
+      { key: "sharp", label: "sharp", min: 0, max: 1, step: 0.01, format: "decimal", note: "ridge & pinch" },
+      { key: "ridgePhase", label: "ridgePhase", min: 0, max: 1, step: 0.01, format: "decimal", note: "Drift seam" },
+      { key: "flip", label: "flip", kind: "toggle", note: "Facet nodes" },
+      { key: "focusX", label: "focusX", min: 0, max: 1, step: 0.01, format: "decimal", note: "Facet pinch" },
+      { key: "focusY", label: "focusY", min: 0, max: 1, step: 0.01, format: "decimal", note: "Facet pinch" }
+    ]
+  }
+];
+const PARAM_DEFS = PARAM_GROUPS.flatMap((group) => group.params);
+
+const previewCanvas = document.getElementById("preview");
+const captionEl = document.getElementById("caption");
+const seedInput = document.getElementById("seed");
+const shuffleBtn = document.getElementById("shuffle");
+const fieldSourceEl = document.getElementById("field-source");
+const fieldsEl = document.getElementById("fields");
+const paletteCurrentEl = document.getElementById("palette-current");
+const paletteSourceEl = document.getElementById("palette-source");
+const palettesEl = document.getElementById("palettes");
+const paramsEl = document.getElementById("params");
+const overrideCountEl = document.getElementById("override-count");
+const resetParamsBtn = document.getElementById("reset-params");
+const shapesEl = document.getElementById("shapes");
+const statusEl = document.getElementById("status");
+const pngBtn = document.getElementById("download-png");
+const copyBtn = document.getElementById("copy-seed");
+const shelfEl = document.getElementById("shelf");
+const shuffleGridBtn = document.getElementById("shuffle-grid");
+
+const fieldRadios = new Map();
+const paletteRadios = new Map();
+const paramControls = new Map();
+const grainCache = new Map();
+let seedBase = buildParams(state.seed);
+let shelfSeeds = [];
+let previewFrame = 0;
+let previewTimer = 0;
+let previewFieldRes = PREVIEW_FIELD_RES;
+
+function traceRoundedRect(ctx, x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + width, y, x + width, y + height, r);
+  ctx.arcTo(x + width, y + height, x, y + height, r);
+  ctx.arcTo(x, y + height, x, y + height, r);
+  ctx.arcTo(x, y, x + width, y, r);
+  ctx.closePath();
+}
+
+function traceShape(ctx, size, shape) {
+  const pad = size * 0.025;
+  const inner = size - pad * 2;
+  ctx.beginPath();
+  if (shape === "circle") {
+    ctx.arc(size / 2, size / 2, inner / 2, 0, TAU);
+  } else if (shape === "square") {
+    traceRoundedRect(ctx, pad, pad, inner, inner, size * 0.06);
+  } else {
+    traceRoundedRect(ctx, pad, pad, inner, inner, size * 0.25);
+  }
+}
+
+function grainTile(seed) {
+  const cached = grainCache.get(seed);
+  if (cached) {
+    grainCache.delete(seed);
+    grainCache.set(seed, cached);
+    return cached;
+  }
+  const tile = document.createElement("canvas");
+  tile.width = 128;
+  tile.height = 128;
+  const tileCtx = tile.getContext("2d");
+  const image = tileCtx.createImageData(128, 128);
+  const data = image.data;
+  const rng = makeRng(`${seed}::grain`);
+
+  for (let i = 0; i < 128 * 128; i++) {
+    const value = 128 + Math.floor(rng() * 128);
+    const offset = i * 4;
+    data[offset] = value;
+    data[offset + 1] = value;
+    data[offset + 2] = value;
+    data[offset + 3] = Math.floor(rng() * 10);
+  }
+
+  tileCtx.putImageData(image, 0, 0);
+  grainCache.set(seed, tile);
+  if (grainCache.size > 32) grainCache.delete(grainCache.keys().next().value);
+  return tile;
+}
+
+function drawGrain(ctx, size, seed) {
+  ctx.save();
+  ctx.globalCompositeOperation = "overlay";
+  ctx.globalAlpha = 0.38;
+  ctx.fillStyle = ctx.createPattern(grainTile(seed), "repeat");
+  ctx.fillRect(0, 0, size, size);
+  ctx.restore();
+}
+
+function renderAvatar(canvas, options) {
+  const { params, seed = "seed", shape = "rounded", size = 720, fieldRes: requestedFieldRes } = options;
+  const fieldRes = requestedFieldRes || (size <= 260 ? 112 : size <= 700 ? 288 : 512);
+
+  const fieldCanvas = document.createElement("canvas");
+  fieldCanvas.width = fieldRes;
+  fieldCanvas.height = fieldRes;
+  const fieldCtx = fieldCanvas.getContext("2d");
+  const image = fieldCtx.createImageData(fieldRes, fieldRes);
+  const data = image.data;
+  let offset = 0;
+
+  for (let y = 0; y < fieldRes; y++) {
+    const v = (y + 0.5) / fieldRes;
+    for (let x = 0; x < fieldRes; x++) {
+      const u = (x + 0.5) / fieldRes;
+      const color = litColor(params, u, v);
+      data[offset] = clamp(color[0], 0, 255);
+      data[offset + 1] = clamp(color[1], 0, 255);
+      data[offset + 2] = clamp(color[2], 0, 255);
+      data[offset + 3] = 255;
+      offset += 4;
+    }
+  }
+
+  fieldCtx.putImageData(image, 0, 0);
+
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, size, size);
+  ctx.save();
+  traceShape(ctx, size, shape);
+  ctx.clip();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(fieldCanvas, 0, 0, size, size);
+  drawGrain(ctx, size, String(seed));
+  ctx.restore();
+}
+
+function formatParam(def, value) {
+  if (def.format === "angle") return `${value.toFixed(2)} rad · ${Math.round((value * 180) / Math.PI)}°`;
+  if (def.format === "amp") return value.toFixed(3);
+  if (def.format === "decimal") return value.toFixed(2);
+  return value < 0 ? "−1" : "1";
+}
+
+function isOverridden(key) {
+  return Object.prototype.hasOwnProperty.call(state.overrides, key);
+}
+
+function setOverride(key, value) {
+  if (Object.is(seedBase[key], value)) delete state.overrides[key];
+  else state.overrides[key] = value;
+}
+
+function paletteGradient(palette) {
+  return `linear-gradient(90deg, ${palette.stops.join(", ")})`;
+}
+
+function renderFields() {
+  for (const field of FIELDS) {
+    const option = document.createElement("label");
+    option.className = "seg-option";
+
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "field";
+    input.value = field.id;
+    input.setAttribute("aria-label", `${field.name} field`);
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      if (seedBase.field.id === field.id) delete state.overrides.field;
+      else state.overrides.field = field.id;
+      syncControls();
+      renderStage();
+      setStatus("");
+    });
+
+    const text = document.createElement("span");
+    text.textContent = field.name;
+
+    option.append(input, text);
+    fieldsEl.append(option);
+    fieldRadios.set(field.id, input);
+  }
+}
+
+function renderPalettes() {
+  for (const palette of PALETTES) {
+    const option = document.createElement("label");
+    option.className = "palette-option";
+
+    option.title = palette.name;
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "palette";
+    input.value = palette.name;
+    input.setAttribute("aria-label", palette.name);
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      if (seedBase.palette.name === palette.name) delete state.overrides.palette;
+      else state.overrides.palette = palette.name;
+      syncControls();
+      renderStage();
+      setStatus("");
+    });
+
+    const card = document.createElement("span");
+    card.className = "palette-card";
+
+    const bar = document.createElement("span");
+    bar.className = "palette-bar";
+    bar.style.background = paletteGradient(palette);
+    bar.setAttribute("aria-hidden", "true");
+
+    const name = document.createElement("span");
+    name.className = "palette-option-name";
+    name.textContent = palette.name;
+
+    const check = document.createElement("span");
+    check.className = "palette-check";
+    check.textContent = "✓";
+    check.setAttribute("aria-hidden", "true");
+
+    card.append(bar, name, check);
+    option.append(input, card);
+    palettesEl.append(option);
+    paletteRadios.set(palette.name, input);
+  }
+}
+
+function buildParamRow(def) {
+  const row = document.createElement("div");
+  row.className = "param";
+  row.dataset.param = def.key;
+
+  const head = document.createElement("div");
+  head.className = "param-head";
+  const inputId = `param-${def.key}`;
+
+  const label = document.createElement(def.kind === "toggle" ? "span" : "label");
+  label.className = "param-name";
+  if (def.kind === "toggle") label.id = `${inputId}-label`;
+  else label.htmlFor = inputId;
+  label.textContent = def.label;
+
+  if (def.note) {
+    const note = document.createElement("span");
+    note.className = "param-note";
+    note.textContent = def.note;
+    label.append(" ", note);
+  }
+
+  const readout = document.createElement("span");
+  readout.className = "param-readout";
+
+  const output = document.createElement("output");
+  output.className = "param-output";
+  if (def.kind !== "toggle") output.htmlFor = inputId;
+
+  const reset = document.createElement("button");
+  reset.type = "button";
+  reset.className = "param-reset";
+  reset.textContent = "↺";
+  reset.title = "Reset to seed";
+  reset.setAttribute("aria-label", `Reset ${def.label} to seed`);
+  reset.hidden = true;
+  reset.addEventListener("click", () => {
+    delete state.overrides[def.key];
+    syncControls();
+    scheduleRender();
+    setStatus(`${def.label} reset to seed.`);
+  });
+
+  readout.append(output, reset);
+  head.append(label, readout);
+  row.append(head);
+
+  if (def.kind === "toggle") {
+    const seg = document.createElement("div");
+    seg.className = "segmented segmented-small";
+    seg.setAttribute("role", "radiogroup");
+    seg.setAttribute("aria-labelledby", `${inputId}-label`);
+    const inputs = [];
+
+    for (const raw of ["-1", "1"]) {
+      const option = document.createElement("label");
+      option.className = "seg-option";
+
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = inputId;
+      input.value = raw;
+      input.setAttribute("aria-label", `${def.label} ${raw}`);
+      input.addEventListener("change", () => {
+        if (!input.checked) return;
+        setOverride(def.key, Number(raw));
+        refreshParamRow(def.key);
+        refreshOverrideMeta();
+        scheduleRender();
+      });
+
+      const text = document.createElement("span");
+      text.textContent = raw === "-1" ? "−1" : "1";
+      option.append(input, text);
+      seg.append(option);
+      inputs.push(input);
+    }
+
+    row.append(seg);
+    paramControls.set(def.key, { row, inputs, output, reset, def });
+    return row;
+  }
+
+  const input = document.createElement("input");
+  input.type = "range";
+  input.id = inputId;
+  input.min = String(def.min);
+  input.max = String(def.max);
+  input.step = String(def.step);
+  input.addEventListener("input", () => {
+    const value = Number(input.value);
+    setOverride(def.key, value);
+    refreshParamRow(def.key);
+    refreshOverrideMeta();
+    scheduleDraftRender();
+  });
+  row.append(input);
+  paramControls.set(def.key, { row, input, output, reset, def });
+  return row;
+}
+
+function renderParams() {
+  for (const group of PARAM_GROUPS) {
+    const section = document.createElement("section");
+    section.className = "param-group";
+    section.setAttribute("aria-labelledby", `param-group-${group.id}`);
+
+    const heading = document.createElement("h3");
+    heading.id = `param-group-${group.id}`;
+    heading.textContent = group.title;
+
+    const grid = document.createElement("div");
+    grid.className = "params-grid";
+    for (const def of group.params) grid.append(buildParamRow(def));
+
+    section.append(heading, grid);
+    paramsEl.append(section);
+  }
+}
+
+function renderShapes() {
+  for (const shape of [
+    { id: "rounded", label: "Rounded" },
+    { id: "circle", label: "Circle" },
+    { id: "square", label: "Square" }
+  ]) {
+    const label = document.createElement("label");
+    label.className = "seg-option";
+
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "shape";
+    input.value = shape.id;
+    input.checked = shape.id === state.shape;
+    input.setAttribute("aria-label", `${shape.label} shape`);
+
+    const text = document.createElement("span");
+    text.textContent = shape.label;
+
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      state.shape = shape.id;
+      renderStage();
+      renderShelf();
+    });
+
+    label.append(input, text);
+    shapesEl.append(label);
+  }
+}
+
+function refreshParamRow(key) {
+  const control = paramControls.get(key);
+  if (!control) return;
+  const { row, input, inputs, output, reset, def } = control;
+  let value;
+  if (input) {
+    value = Number(input.value);
+    input.style.setProperty("--control-value", input.value);
+    input.setAttribute("aria-valuetext", formatParam(def, value));
+  } else {
+    const checked = inputs.find((item) => item.checked);
+    value = checked ? Number(checked.value) : seedBase[key];
+  }
+  output.textContent = formatParam(def, value);
+  const overridden = isOverridden(key);
+  reset.hidden = !overridden;
+  row.classList.toggle("is-tweaked", overridden);
+}
+
+function refreshOverrideMeta() {
+  const count = Object.keys(state.overrides).length;
+  overrideCountEl.hidden = count === 0;
+  overrideCountEl.textContent = `${count} tweak${count === 1 ? "" : "s"}`;
+  resetParamsBtn.disabled = count === 0;
+}
+
+function syncControls() {
+  const current = buildParams(state.seed, state.overrides);
+
+  for (const field of FIELDS) fieldRadios.get(field.id).checked = current.field.id === field.id;
+  for (const palette of PALETTES) paletteRadios.get(palette.name).checked = current.palette.name === palette.name;
+
+  fieldSourceEl.textContent = state.overrides.field ? "tweaked" : "seed";
+  fieldSourceEl.classList.toggle("is-tweaked", Boolean(state.overrides.field));
+  paletteCurrentEl.textContent = current.palette.name;
+  paletteSourceEl.textContent = state.overrides.palette ? "tweaked" : "seed";
+  paletteSourceEl.classList.toggle("is-tweaked", Boolean(state.overrides.palette));
+
+  for (const def of PARAM_DEFS) {
+    const control = paramControls.get(def.key);
+    const value = current[def.key];
+    if (control.input) {
+      control.input.value = String(value);
+      control.input.style.setProperty("--attr-min", control.input.min);
+      control.input.style.setProperty("--attr-max", control.input.max);
+      control.input.style.setProperty("--control-value", control.input.value);
+      control.input.setAttribute("aria-valuetext", formatParam(def, value));
+    } else {
+      for (const input of control.inputs) input.checked = Number(input.value) === value;
+    }
+    control.output.textContent = formatParam(def, value);
+    const overridden = isOverridden(def.key);
+    control.reset.hidden = !overridden;
+    control.row.classList.toggle("is-tweaked", overridden);
+  }
+
+  refreshOverrideMeta();
+}
+
+function scheduleRender() {
+  if (previewFrame) return;
+  previewFrame = requestAnimationFrame(() => {
+    previewFrame = 0;
+    renderStage(previewFieldRes);
+  });
+}
+
+function scheduleDraftRender() {
+  previewFieldRes = PREVIEW_DRAFT_FIELD_RES;
+  if (previewTimer) clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => {
+    previewTimer = 0;
+    previewFieldRes = PREVIEW_FIELD_RES;
+    scheduleRender();
+  }, 140);
+  scheduleRender();
+}
+
+function renderStage(fieldRes = PREVIEW_FIELD_RES) {
+  const seed = state.seed || "seed";
+  const params = buildParams(seed, state.overrides);
+  const tweaked = Object.keys(state.overrides).length > 0;
+
+  renderAvatar(previewCanvas, {
+    params,
+    seed,
+    shape: state.shape,
+    size: PREVIEW_SIZE,
+    fieldRes
+  });
+  previewCanvas.setAttribute("aria-label", `${params.field.name} gradient avatar with seed ${seed}${tweaked ? " and manual tweaks" : ""}`);
+  captionEl.textContent = `${params.field.name} · “${seed}”${tweaked ? " · tweaked" : ""}`;
+}
+
+function updateShelfSelection() {
+  for (const tile of shelfEl.querySelectorAll(".tile")) {
+    const active = tile.dataset.seed === state.seed;
+    tile.classList.toggle("is-active", active);
+    if (active) tile.setAttribute("aria-current", "true");
+    else tile.removeAttribute("aria-current");
+  }
+}
+
+function setStatus(message) {
+  statusEl.textContent = message;
+}
+
+function randomSeed() {
+  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+  let out = "";
+  if (globalThis.crypto && globalThis.crypto.getRandomValues) {
+    const values = new Uint32Array(8);
+    globalThis.crypto.getRandomValues(values);
+    for (const value of values) out += chars[value % chars.length];
+  } else {
+    for (let i = 0; i < 8; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+}
+
+function makeShelfSeeds() {
+  const seeds = new Set();
+  while (seeds.size < SHELF_SIZE) seeds.add(randomSeed());
+  return [...seeds];
+}
+
+function renderShelf() {
+  shelfEl.textContent = "";
+
+  for (const seed of shelfSeeds) {
+    const params = buildParams(seed);
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "tile";
+    tile.dataset.seed = seed;
+    tile.setAttribute("aria-label", `Load ${params.field.name} gradient avatar, seed ${seed}`);
+
+    const art = document.createElement("span");
+    art.className = "tile-art";
+
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    renderAvatar(canvas, {
+      params,
+      seed,
+      shape: state.shape,
+      size: TILE_SIZE,
+      fieldRes: TILE_FIELD_RES
+    });
+    art.append(canvas);
+
+    const name = document.createElement("span");
+    name.className = "tile-name";
+    name.textContent = params.field.name;
+
+    const seedLabel = document.createElement("span");
+    seedLabel.className = "tile-seed";
+    seedLabel.textContent = seed;
+
+    tile.append(art, name, seedLabel);
+    tile.addEventListener("click", () => {
+      seedInput.value = seed;
+      resetSeed(seed);
+      renderStage();
+    });
+
+    shelfEl.append(tile);
+  }
+
+  updateShelfSelection();
+}
+
+function safeFileName(ext) {
+  const seed =
+    (state.seed || "seed")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 24) || "seed";
+  const params = buildParams(state.seed || "seed", state.overrides);
+  const tweaked = Object.keys(state.overrides).length > 0 ? "-tweaked" : "";
+  return `mesh-${params.field.id}-${seed}${tweaked}.${ext}`;
+}
+
+function triggerDownload(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+function resetSeed(seed) {
+  state.seed = seed || "seed";
+  state.overrides = {};
+  seedBase = buildParams(state.seed);
+  syncControls();
+  updateShelfSelection();
+  setStatus("");
+}
+
+seedInput.addEventListener("input", () => {
+  resetSeed(seedInput.value.trim());
+  scheduleRender();
+});
+
+shuffleBtn.addEventListener("click", () => {
+  const next = randomSeed();
+  seedInput.value = next;
+  resetSeed(next);
+  scheduleRender();
+});
+
+shuffleGridBtn.addEventListener("click", () => {
+  shelfSeeds = makeShelfSeeds();
+  renderShelf();
+});
+
+resetParamsBtn.addEventListener("click", () => {
+  if (Object.keys(state.overrides).length === 0) return;
+  state.overrides = {};
+  syncControls();
+  scheduleRender();
+  setStatus("Tweaks reset to seed.");
+});
+
+copyBtn.addEventListener("click", async () => {
+  const text = state.seed || "seed";
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus("Seed copied.");
+    return;
+  } catch (error) {
+    seedInput.focus();
+    seedInput.select();
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch (copyError) {
+      copied = false;
+    }
+    setStatus(copied ? "Seed copied." : "Could not copy automatically. The seed is selected in the field.");
+  }
+});
+
+pngBtn.addEventListener("click", () => {
+  const seed = state.seed || "seed";
+  const params = buildParams(seed, state.overrides);
+  const name = safeFileName("png");
+  const canvas = document.createElement("canvas");
+  renderAvatar(canvas, {
+    params,
+    seed,
+    shape: state.shape,
+    size: EXPORT_SIZE,
+    fieldRes: EXPORT_FIELD_RES
+  });
+
+  canvas.toBlob((blob) => {
+    if (!blob) {
+      setStatus("Could not make the PNG here. Try again.");
+      return;
+    }
+    triggerDownload(blob, name);
+    setStatus(`PNG ready: ${name} — check your downloads.`);
+  }, "image/png");
+});
+
+renderFields();
+renderPalettes();
+renderParams();
+renderShapes();
+seedInput.value = state.seed;
+syncControls();
+shelfSeeds = makeShelfSeeds();
+renderShelf();
+renderStage();
+})();
+  </script>
+</body>
+</html>

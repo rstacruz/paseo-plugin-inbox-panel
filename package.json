@@ -18,8 +18,9 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "npx -y tsx test/inbox.test.ts && npx -y tsx test/update.test.ts && npx -y tsx test/demo.test.ts",
-    "demo": "npx -y tsx demo/render.ts"
+    "test": "npx -y tsx scripts/sync-mesh-foundry.ts --check && npx -y tsx test/mesh-foundry.test.ts && npx -y tsx test/avatar.test.ts && npx -y tsx test/inbox.test.ts && npx -y tsx test/update.test.ts && npx -y tsx test/demo.test.ts",
+    "demo": "npx -y tsx demo/render.ts",
+    "lab:sync": "npx -y tsx scripts/sync-mesh-foundry.ts"
   },
   "devDependencies": {
     "@getpaseo/plugin": "0.16.2",

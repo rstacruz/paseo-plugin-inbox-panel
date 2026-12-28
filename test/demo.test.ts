@@ -98,11 +98,20 @@ async function main() {
   assert.ok(!minimal.includes('class="update-inline"'), "minimal mode hides running subtitles");
   assert.ok(minimal.includes('class="row-menu absolute"'), "minimal keeps the menu at the bottom right");
   assert.ok(minimal.includes('class="row-bottom'), "minimal rows use the compact metadata line");
+  const defaultPanel = renderPanel(fixture, { updateMode: "recap" });
+  assert.ok(
+    !defaultPanel.includes("row-avatar") && defaultPanel.includes('class="row-layout"'),
+    "avatars are off by default",
+  );
+  assert.ok(demo.includes('class="row-avatar"'), "the showcase demo opts into 32 px avatars");
+  assert.ok(demo.includes('class="avatar-defs"'), "the page shares avatar symbols once");
+  assert.ok(demo.includes('<use href="#avatar-rate-limit"/>'), "row avatars reference the workspace seed symbol");
+  assert.ok(demo.indexOf('class="row-avatar"') < demo.indexOf('class="row-content"'), "the avatar sits left of the row content");
   assert.ok(catalogue.includes('id="updates"'), "catalogue includes the update summary frame");
   assert.ok(!demo.includes("rstacruz"), "demo fixture uses generic project names");
   for (const label of [
     "MessageSquare",
-    "Quote",
+    "MessageCircleMore",
     "User",
     "CornerDownRight",
     "LoaderCircle",
@@ -110,6 +119,7 @@ async function main() {
     "Minimal",
     "Show message",
     "Show recap",
+    "Show avatars",
     "Message shows the first paragraph; recap uses the small model and adds next steps when available.",
   ]) {
     assert.ok(sidebar.includes(label), `sidebar source is missing update label or icon: ${label}`);
