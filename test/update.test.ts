@@ -247,14 +247,17 @@ import {
   assert.equal(showsRunningPanel("inbox", "fallback"), false);
 }
 
-// 6. Prefs default to the message view and keep existing saved prefs valid.
+// 6. Prefs default to the message view and show avatars, and keep existing saved prefs valid.
 {
   const empty = prefsSchema.parse({});
   assert.equal(empty.hostId, null);
+  assert.equal(empty.showAvatars, true);
   assert.equal(updateModeOf(empty), "fallback");
   const parsed = prefsSchema.parse({ hostId: null });
   assert.equal(parsed.updateMode, undefined);
+  assert.equal(parsed.showAvatars, true);
   assert.equal(updateModeOf(parsed), "fallback");
+  assert.equal(prefsSchema.parse({ hostId: null, showAvatars: false }).showAvatars, false);
   assert.equal(updateModeOf({ updateMode: "none" }), "none");
   assert.equal(prefsSchema.parse({ hostId: null, updateMode: "recap-next" }).updateMode, "recap");
   assert.equal(prefsSchema.parse({ hostId: "local", updateMode: "fallback" }).updateMode, "fallback");

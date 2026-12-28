@@ -16,7 +16,7 @@ Requires Paseo 0.16.2 or later. The plugin uses only libraries Paseo provides, s
 
 ## Avatars
 
-Each row shows a 32 px circular Mesh Foundry avatar to the left of the title, top-aligned with the title line. The avatar is seeded from the workspace id, so it stays the same across reloads and hosts; its field (Drift, Fold or Facet), five-stop palette and flow follow Mesh Foundry. Title, recap and meta stay in the column to its right, and rows use the full width again when avatars are off.
+Each row shows a 32 px circular Mesh Foundry avatar to the left of the title, nudged 4 px below the title-line top so it sits with the title text. The avatar is seeded from the workspace id, so it stays the same across reloads and hosts; its field (Drift or Facet), four-stop duotone palette and flow follow Mesh Foundry. Title, recap and meta stay in the column to its right, and rows use the full width again when avatars are off.
 
 Avatars are drawn locally as inline SVGs (no images or network). Use **Show avatars** in the top-bar options menu to turn them on or off; on by default.
 
@@ -38,7 +38,7 @@ npm run typecheck
 npm test
 ```
 
-Regenerate the demo pages with `npm run demo`. Install a local checkout with `paseo plugin install <path>` and reload after edits with `paseo plugin reload paseo-inbox-panel`.
+Regenerate the demo pages with `npm run demo`. The Mesh Foundry lab copy lives in `mesh-foundry/` (`index.html`) for iterating on the avatar look. Install a local checkout with `paseo plugin install <path>` and reload after edits with `paseo plugin reload paseo-inbox-panel`.
 
 ## Credits
 

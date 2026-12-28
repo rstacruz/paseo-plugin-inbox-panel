@@ -72,8 +72,9 @@ const ROW_BOTTOM_RIGHT_INSET = ROW_MENU_RIGHT + ROW_MENU_SIZE - 1;
 const ROW_MENU_TOP = LINE1_H - 2;
 /** Minimum row height so the absolute menu button fits below the title line in Minimal mode. */
 const MIN_ROW_H = ROW_MENU_TOP + ROW_MENU_SIZE + ROW_MENU_BOTTOM;
-/** Avatar column beside rows: 32 px circle with 6 px top padding, 10 px from the row edge and 12 px before the text. */
+/** Avatar column beside rows: 32 px circle with 6 px row padding and a 4 px nudge so it sits with the title text; 10 px from the row edge and 12 px before the text. */
 const AVATAR_TOP_PAD = 6;
+const AVATAR_NUDGE = 4;
 const AVATAR_LEFT = 10;
 const AVATAR_GAP = 12;
 /** Fixed top bar above the scrolling list. */
@@ -764,30 +765,32 @@ function DisplayPopoverLayer({
 }) {
   return (
     <OverlayPopover theme={theme} size={size} align="right" width={DISPLAY_POPOVER_W} onClose={onClose}>
-      <View accessibilityRole="radiogroup" style={{ gap: 1 }}>
-        <Text
-          style={{
-            color: theme.colors.foregroundMuted,
-            fontSize: 11,
-            fontWeight: "600",
-            paddingHorizontal: 8,
-            paddingTop: 2,
-            paddingBottom: 4,
-          }}
-        >
-          Update details
-        </Text>
-        {UPDATE_MODES.map((option) => (
-          <PopoverChoice
-            key={option.mode}
-            theme={theme}
-            colors={colors}
-            role="radio"
-            label={option.label}
-            selected={mode === option.mode}
-            onPress={() => onPick(option.mode)}
-          />
-        ))}
+      <View style={{ gap: 1 }}>
+        <View accessibilityRole="radiogroup" style={{ gap: 1 }}>
+          <Text
+            style={{
+              color: theme.colors.foregroundMuted,
+              fontSize: 11,
+              fontWeight: "600",
+              paddingHorizontal: 8,
+              paddingTop: 2,
+              paddingBottom: 4,
+            }}
+          >
+            Update details
+          </Text>
+          {UPDATE_MODES.map((option) => (
+            <PopoverChoice
+              key={option.mode}
+              theme={theme}
+              colors={colors}
+              role="radio"
+              label={option.label}
+              selected={mode === option.mode}
+              onPress={() => onPick(option.mode)}
+            />
+          ))}
+        </View>
         <Text
           style={{
             color: theme.colors.foregroundMuted,
@@ -1034,6 +1037,8 @@ function Row({
   // Sideboard-style row menu: always visible by default, highlighted while hovered or open.
   const lit = hovered || menuOpen;
   const open = () => props.navigation.openWorkspace(wsRef);
+  const inset = showAvatars ? 0 : 10;
+  const topPad = showAvatars ? AVATAR_TOP_PAD : 0;
 
   let settleItem: MenuEntry;
   if (section === "settled") {
@@ -1100,7 +1105,7 @@ function Row({
       title={title}
       lit={lit}
       inline={inline}
-      top={ROW_MENU_TOP + (showAvatars ? AVATAR_TOP_PAD : 0)}
+      top={ROW_MENU_TOP + topPad}
       onOpen={(clientX, clientY) => {
         setSnoozeOpen(false);
         setRenaming(false);
@@ -1168,15 +1173,15 @@ function Row({
             webTransition,
           ]}
         >
-          <View style={{ flexDirection: "row", alignItems: "flex-start", paddingTop: showAvatars ? AVATAR_TOP_PAD : 0 }}>
+          <View style={{ flexDirection: "row", alignItems: "flex-start", paddingTop: topPad }}>
             {showAvatars ? (
-              <View style={{ marginLeft: AVATAR_LEFT, marginRight: AVATAR_GAP }}>
+              <View style={{ marginLeft: AVATAR_LEFT, marginRight: AVATAR_GAP, marginTop: AVATAR_NUDGE }}>
                 <MeshAvatar seed={ws.id} />
               </View>
             ) : null}
             <View style={{ flex: 1, minWidth: 0 }}>
               {/* First line: title, then the pin (accent, click to unpin), status and, in active modes, the inline menu. Read and running titles are dimmed (t3code's recede). */}
-              <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: showAvatars ? 0 : 10, paddingRight: updateMode !== "none" ? ROW_MENU_RIGHT : META_RIGHT_INSET, paddingTop: 2, height: LINE1_H }}>
+              <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: inset, paddingRight: updateMode !== "none" ? ROW_MENU_RIGHT : META_RIGHT_INSET, paddingTop: 2, height: LINE1_H }}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={title}
@@ -1204,7 +1209,7 @@ function Row({
               </View>
               {/* Without a subtitle, the second line keeps the project/host meta and PR chip; with a subtitle, its footer owns them. */}
               {!inPanel ? (
-                <View style={{ flexDirection: "row", alignItems: hostLabel ? "flex-start" : "center", gap: 6, minHeight: 24, paddingLeft: showAvatars ? 0 : 10, paddingRight: updateMode !== "none" ? 8 : ROW_BOTTOM_RIGHT_INSET, paddingTop: 2, paddingBottom: 6 }}>
+                <View style={{ flexDirection: "row", alignItems: hostLabel ? "flex-start" : "center", gap: 6, minHeight: 24, paddingLeft: inset, paddingRight: updateMode !== "none" ? 8 : ROW_BOTTOM_RIGHT_INSET, paddingTop: 2, paddingBottom: 6 }}>
                   {badge ? <PullRequestChip theme={theme} badge={badge} /> : null}
                   <RowMeta theme={theme} label={title} project={ws.projectDisplayName} hostLabel={hostLabel} onPress={open} />
                 </View>
@@ -1217,7 +1222,7 @@ function Row({
                   project={ws.projectDisplayName}
                   hostLabel={hostLabel}
                   badge={badge}
-                  inset={showAvatars ? 0 : 10}
+                  inset={inset}
                   onOpen={open}
                 />
               ) : inRunningPanel ? (
@@ -1229,7 +1234,7 @@ function Row({
                   project={ws.projectDisplayName}
                   hostLabel={hostLabel}
                   badge={badge}
-                  inset={showAvatars ? 0 : 10}
+                  inset={inset}
                   onOpen={open}
                 />
               ) : null}

@@ -1,0 +1,1154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Mesh foundry</title>
+  <meta name="description" content="A seed-drawn mesh gradient avatar maker. Each seed picks one of two fields — Drift or Facet — and a four-colour duotone palette pairing two hues, then draws a gradient avatar from soft bands to sharp convergences locally with transparent PNG export. Same seed always reproduces the same look; no account, library or image service.">
+  <style>
+/* A dark specimen table: one large soft gradient above a quiet wall of seeds. */
+:root {
+  --ground: #0b0d11;
+  --surface: #14171d;
+  --surface-2: #1b1f27;
+  --surface-hover: #20252f;
+  --ink: #f4f1e9;
+  --ink-quiet: #979fad;
+  --line: #282d37;
+  --line-strong: #3d4451;
+  --button-ink: #0d1015;
+  --focus: #d7e1f0;
+  --shadow-card: 0 30px 70px -50px rgba(0, 0, 0, 0.9);
+  --shadow-preview: drop-shadow(0 22px 34px rgba(0, 0, 0, 0.45));
+  --font-text: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { min-height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 16px/1.5 var(--font-text);
+  -webkit-font-smoothing: antialiased;
+  text-autospace: normal;
+  font-kerning: normal;
+}
+
+::selection { background: var(--ink); color: var(--ground); }
+
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+.page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 34px 24px 56px;
+}
+
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 24px;
+}
+
+.masthead h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.lede {
+  margin: 10px 0 0;
+  max-width: 48ch;
+  color: var(--ink-quiet);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.masthead-note {
+  margin: 0;
+  font: 0.74rem/1.4 var(--font-mono);
+  color: var(--ink-quiet);
+  white-space: nowrap;
+}
+
+.workspace { display: block; }
+
+/* Stage */
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  min-width: 0;
+  padding: 26px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  box-shadow: var(--shadow-card);
+}
+
+.preview-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.preview-frame {
+  display: grid;
+  place-items: center;
+  width: min(320px, 100%);
+  aspect-ratio: 1;
+}
+
+.preview-frame canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: var(--shadow-preview);
+}
+
+.caption {
+  margin: 0;
+  max-width: 100%;
+  font: 0.78rem/1.45 var(--font-mono);
+  color: var(--ink-quiet);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.field { min-width: 0; }
+
+.field > label,
+.field-label,
+.fieldset legend {
+  display: block;
+  margin: 0 0 7px;
+  padding: 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-quiet);
+}
+
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.seed-row {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.seed-row input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  font: 0.92rem var(--font-mono);
+}
+
+.seed-row input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  border-color: var(--focus);
+}
+
+.palette-readout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+
+.palette-dot {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 0 0 2px var(--surface-2);
+}
+
+.palette-name {
+  min-width: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-hint {
+  margin-left: auto;
+  font: 0.72rem var(--font-mono);
+  color: var(--ink-quiet);
+  white-space: nowrap;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.seg-option {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.seg-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.seg-option span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-quiet);
+}
+
+.seg-option input:checked + span {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+.seg-option input:focus-visible + span {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, transform 100ms ease;
+}
+
+.btn:hover {
+  background: var(--surface-hover);
+  border-color: var(--ink-quiet);
+}
+
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.btn.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--button-ink);
+}
+
+.btn.primary:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  opacity: 0.9;
+}
+
+.status {
+  margin: 0;
+  min-height: 1.35em;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--ink-quiet);
+  overflow-wrap: anywhere;
+}
+
+/* Random variants */
+
+.shelf { margin-top: 26px; }
+
+.shelf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 12px;
+  margin-bottom: 16px;
+}
+
+.shelf-head > div { min-width: 0; }
+
+.shelf-head h2 {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.shelf-head p {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--ink-quiet);
+}
+
+.shelf-shuffle {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.78rem;
+}
+
+.shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 16px 14px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  text-align: center;
+  cursor: pointer;
+}
+
+.tile-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 24%;
+  transition: transform 140ms ease;
+}
+
+.tile-art canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tile:hover .tile-art { transform: translateY(-3px); }
+.tile:active .tile-art { transform: translateY(0); }
+
+.tile-name {
+  max-width: 100%;
+  font-size: 0.76rem;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--ink-quiet);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 120ms ease;
+}
+
+.tile:hover .tile-name { color: var(--ink); }
+
+.tile-seed {
+  max-width: 100%;
+  font: 0.64rem/1.2 var(--font-mono);
+  color: var(--ink-quiet);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile.is-active .tile-art {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.tile.is-active .tile-name { color: var(--ink); }
+
+.tile:focus-visible { outline: none; }
+
+.tile:focus-visible .tile-art {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+@media (max-width: 700px) {
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+    padding: 20px;
+    border-radius: 22px;
+  }
+
+  .preview-column { align-items: center; }
+  .preview-frame { width: min(260px, 76vw); }
+  .controls { width: 100%; }
+
+  .shelf-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .page { padding: 20px 16px 36px; }
+  .masthead { margin-bottom: 18px; }
+  .masthead-note { display: none; }
+  .seed-row input { height: 42px; }
+  .btn { min-height: 42px; }
+  .seg-option span { padding: 0 11px; }
+  .tile { gap: 4px; }
+  .tile-art { border-radius: 24%; }
+  .tile-name { font-size: 0.7rem; }
+  .tile-seed { font-size: 0.58rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <div>
+        <h1>Mesh foundry</h1>
+        <p class="lede">Seed-drawn gradient avatars. Each seed chooses one of two fields — Drift or Facet — a four-colour duotone palette pairing two hues, and its own flow, from soft bands to sharp convergences. Same seed, same look.</p>
+      </div>
+      <p class="masthead-note">drawn locally · 1024 px png</p>
+    </header>
+
+    <main class="workspace">
+      <section class="stage" aria-label="Mesh avatar preview">
+        <div class="preview-column">
+          <div class="preview-frame">
+            <canvas id="preview" width="720" height="720" role="img" aria-label="Generated gradient avatar preview"></canvas>
+          </div>
+          <p id="caption" class="caption"></p>
+        </div>
+
+        <div class="controls">
+          <div class="field">
+            <label for="seed">Seed</label>
+            <div class="seed-row">
+              <input id="seed" type="text" value="hello" maxlength="48" spellcheck="false" autocomplete="off" autocapitalize="off">
+              <button id="shuffle" class="btn" type="button">Randomise</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" id="palette-label">Palette</span>
+            <div class="palette-readout" aria-labelledby="palette-label">
+              <span id="palette-dot" class="palette-dot" aria-hidden="true"></span>
+              <span id="palette-name" class="palette-name"></span>
+              <span class="palette-hint">picked by seed</span>
+            </div>
+          </div>
+
+          <fieldset class="fieldset">
+            <legend>Shape</legend>
+            <div id="shapes" class="segmented"></div>
+          </fieldset>
+
+          <div class="actions">
+            <button id="download-png" class="btn primary" type="button">Download PNG</button>
+            <button id="copy-seed" class="btn" type="button">Copy seed</button>
+          </div>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="shelf" aria-labelledby="shelf-heading">
+        <div class="shelf-head">
+          <div>
+            <h2 id="shelf-heading">Random variants</h2>
+            <p>Tap one to load it above.</p>
+          </div>
+          <button id="shuffle-grid" class="btn shelf-shuffle" type="button">New batch</button>
+        </div>
+        <div id="shelf" class="shelf-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+// Procedural mesh-gradient avatars. Every seed picks a field, a palette and a flow.
+
+const TAU = Math.PI * 2;
+
+const SHAPES = [
+  { id: "rounded", label: "Rounded" },
+  { id: "circle", label: "Circle" },
+  { id: "square", label: "Square" }
+];
+
+const FIELDS = [
+  { id: "drift", name: "Drift" },
+  { id: "facet", name: "Facet" }
+];
+
+// Four stops each: two shades of each of two hues, with muted ends and richer centres.
+// Every pair stays at least analogous on the colour wheel; no monochrome ramps.
+const PALETTES = [
+  { name: "Blue & Green", stops: ["#1f3a5b", "#3b82c4", "#4da881", "#bfdfcc"] },
+  { name: "Indigo & Sky", stops: ["#2c3050", "#5a62bf", "#5aa7de", "#c3d9ec"] },
+  { name: "Teal & Gold", stops: ["#203b3f", "#2d9294", "#d5a354", "#e9d9b5"] },
+  { name: "Amber & Crimson", stops: ["#4a2536", "#b5455c", "#e5905a", "#f1d0b3"] },
+  { name: "Violet & Rose", stops: ["#3b2f5c", "#7a68c7", "#c9789d", "#efc3cf"] },
+  { name: "Purple & Gold", stops: ["#3c2b4f", "#7e59b8", "#d9a356", "#f0d7a7"] },
+  { name: "Olive & Sage", stops: ["#3b3b2a", "#80873e", "#8fb38c", "#c5dcc3"] },
+  { name: "Navy & Orange", stops: ["#29384a", "#3f7cc4", "#e28a52", "#f0cfb2"] },
+  { name: "Magenta & Coral", stops: ["#45283f", "#ab4b84", "#e07e72", "#f0c0ac"] },
+  { name: "Burgundy & Slate", stops: ["#442a3a", "#a84658", "#5478a8", "#c8d2df"] },
+  { name: "Ultraviolet & Pink", stops: ["#2d2c4e", "#6a57c8", "#c87aa8", "#ecd0dc"] },
+  { name: "Plum & Sakura", stops: ["#463442", "#a85c7b", "#e59da9", "#f3d3c6"] }
+].map((palette) => ({
+  ...palette,
+  rgb: palette.stops.map(hexToRgb)
+}));
+
+function hexToRgb(hex) {
+  const value = parseInt(hex.slice(1), 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+function hashSeed(text) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function makeRng(seed) {
+  let a = hashSeed(seed) || 1;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function clamp(value, min, max) {
+  return value < min ? min : value > max ? max : value;
+}
+
+function smooth(t) {
+  return t * t * (3 - 2 * t);
+}
+
+function mixColor(a, b, t) {
+  return [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t
+  ];
+}
+
+function sampleStops(rgb, t) {
+  const value = clamp(t, 0, 1);
+  const scaled = value * (rgb.length - 1);
+  const index = Math.min(rgb.length - 2, Math.floor(scaled));
+  const f = smooth(scaled - index);
+  const a = rgb[index];
+  const b = rgb[index + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
+
+function fieldForSeed(seed) {
+  const rng = makeRng(`${seed}::field`);
+  return FIELDS[Math.floor(rng() * FIELDS.length)];
+}
+
+function paletteForSeed(seed) {
+  const rng = makeRng(`${seed}::palette`);
+  return PALETTES[Math.floor(rng() * PALETTES.length)];
+}
+
+function describeSeed(seed) {
+  return { field: fieldForSeed(seed), palette: paletteForSeed(seed) };
+}
+
+function buildParams(seed) {
+  const field = fieldForSeed(seed);
+  const palette = paletteForSeed(seed);
+  const rng = makeRng(`${seed}::params::${field.id}`);
+
+  const params = {
+    field,
+    palette,
+    angle: rng() * TAU,
+    p1: rng() * TAU,
+    p2: rng() * TAU,
+    p3: rng() * TAU,
+    f1: 0.42 + rng() * 0.3,
+    f2: 0.4 + rng() * 0.3,
+    amp: 0.06 + rng() * 0.07,
+    shift: rng(),
+    flip: rng() < 0.5 ? -1 : 1,
+    ridgePhase: rng(),
+    sharp: rng() < 0.5 ? 0 : 0.55 + rng() * 0.45,
+    focusX: 0.3 + rng() * 0.4,
+    focusY: 0.3 + rng() * 0.4
+  };
+
+  if (field.id === "facet") params.nodes = buildFacetNodes(palette.rgb, params);
+
+  return params;
+}
+
+function buildFacetNodes(rgb, params) {
+  const angle = params.angle * 0.3;
+  const ax = Math.cos(angle);
+  const ay = Math.sin(angle);
+  const sharp = params.sharp;
+  const nodes = new Array(9);
+
+  for (let j = 0; j < 3; j++) {
+    for (let i = 0; i < 3; i++) {
+      const x = i / 2 - 0.5;
+      const y = j / 2 - 0.5;
+      let d = x * ax + y * ay;
+      if (params.flip < 0) d = -d;
+      const wave = Math.sin(TAU * (x * 0.5 - y * 0.4) + params.p1);
+      let t = 0.5 + d * (0.95 + sharp * 0.25) + 0.08 * wave;
+
+      if (sharp > 0) {
+        const ridge = Math.cos(TAU * (x * 0.36 + y * 0.56) + params.p2);
+        const ripple = Math.sin(TAU * (x * 0.66 - y * 0.28) + params.p3);
+        t = 0.5 + (t - 0.5) * (1 + sharp * 0.45) + sharp * (0.23 * ridge + 0.15 * ripple);
+      }
+
+      nodes[j * 3 + i] = sampleStops(rgb, clamp(t, 0, 1));
+    }
+  }
+
+  return nodes;
+}
+
+function warp(params, u, v) {
+  const ca = Math.cos(params.angle);
+  const sa = Math.sin(params.angle);
+  const x = (u - 0.5) * ca - (v - 0.5) * sa + 0.5;
+  const y = (u - 0.5) * sa + (v - 0.5) * ca + 0.5;
+  const wx =
+    x +
+    params.amp * Math.sin(TAU * (y * params.f1) + params.p1) +
+    params.amp * 0.4 * Math.cos(TAU * (x * params.f2) + params.p2);
+  const wy =
+    y +
+    params.amp * Math.cos(TAU * (x * params.f1) + params.p2) +
+    params.amp * 0.4 * Math.sin(TAU * (y * params.f2) + params.p3);
+  return [wx, wy];
+}
+
+function colorAt(params, u, v) {
+  const rgb = params.palette.rgb;
+  const [wx, wy] = warp(params, u, v);
+
+  if (params.field.id === "drift") {
+    const t1 =
+      0.5 +
+      0.44 *
+        Math.sin(
+          TAU * (wx * 0.62 + wy * 0.42 + params.shift * 0.2) +
+            params.p1 +
+            0.24 * Math.sin(TAU * (wy * 0.5) + params.p2)
+        );
+    const t2 =
+      0.5 +
+      0.4 *
+        Math.sin(
+          TAU * (-wx * 0.34 + wy * 0.6 + params.shift * 0.15) +
+            params.p3 +
+            0.2 * Math.cos(TAU * (wx * 0.45) + params.p1)
+        );
+    const softWeight = clamp(0.18 + 0.16 * Math.sin(TAU * (wx * 0.45 + wy * 0.38) + params.p2), 0, 0.42);
+    if (params.sharp === 0) return mixColor(sampleStops(rgb, t1), sampleStops(rgb, t2), softWeight);
+
+    const seam = Math.sin(
+      TAU * (wx * 0.55 - wy * 0.36 + params.ridgePhase) +
+        0.35 * Math.sin(TAU * wy * params.f2 + params.p3)
+    );
+    const gate = 0.5 + 0.5 * Math.tanh(seam * (1.5 + params.sharp * 3.5));
+    const crispWeight = 0.03 + gate * 0.68;
+    const weight = softWeight + params.sharp * (crispWeight - softWeight);
+    return mixColor(sampleStops(rgb, t1), sampleStops(rgb, t2), clamp(weight, 0, 0.71));
+  }
+
+  // facet: 3×3 control points, bilinear planes (triangulated when sharp)
+  const z = 0.06;
+  let x = clamp((wx - z) / (1 - 2 * z), 0, 1);
+  let y = clamp((wy - z) / (1 - 2 * z), 0, 1);
+  if (params.sharp > 0) {
+    const dx = x - params.focusX;
+    const dy = y - params.focusY;
+    const d = Math.hypot(dx, dy);
+    if (d > 1e-4) {
+      const pinched = Math.pow(d, 1 / (1 + params.sharp * 0.75));
+      const scale = (d + params.sharp * (pinched - d)) / d;
+      x = clamp(params.focusX + dx * scale, 0, 1);
+      y = clamp(params.focusY + dy * scale, 0, 1);
+    }
+  }
+  const gx = x * 2;
+  const gy = y * 2;
+  const ix = Math.min(1, Math.floor(gx));
+  const iy = Math.min(1, Math.floor(gy));
+  const fx = gx - ix;
+  const fy = gy - iy;
+  const i00 = iy * 3 + ix;
+  const i10 = i00 + 1;
+  const i01 = i00 + 3;
+  const i11 = i01 + 1;
+  const nodes = params.nodes;
+  const top = mixColor(nodes[i00], nodes[i10], fx);
+  const bottom = mixColor(nodes[i01], nodes[i11], fx);
+  const soft = mixColor(top, bottom, fy);
+  if (params.sharp === 0) return soft;
+
+  let a; let b; let c; let wa; let wb; let wc;
+  if (fx >= fy) {
+    a = nodes[i00]; b = nodes[i10]; c = nodes[i11];
+    wa = 1 - fx; wb = fx - fy; wc = fy;
+  } else {
+    a = nodes[i00]; b = nodes[i01]; c = nodes[i11];
+    wa = 1 - fy; wb = fy - fx; wc = fx;
+  }
+  const crisp = [
+    a[0] * wa + b[0] * wb + c[0] * wc,
+    a[1] * wa + b[1] * wb + c[1] * wc,
+    a[2] * wa + b[2] * wb + c[2] * wc
+  ];
+  return mixColor(soft, crisp, params.sharp);
+}
+
+function traceRoundedRect(ctx, x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + width, y, x + width, y + height, r);
+  ctx.arcTo(x + width, y + height, x, y + height, r);
+  ctx.arcTo(x, y + height, x, y, r);
+  ctx.arcTo(x, y, x + width, y, r);
+  ctx.closePath();
+}
+
+function traceShape(ctx, size, shape) {
+  const pad = size * 0.025;
+  const inner = size - pad * 2;
+  ctx.beginPath();
+  if (shape === "circle") {
+    ctx.arc(size / 2, size / 2, inner / 2, 0, TAU);
+  } else if (shape === "square") {
+    traceRoundedRect(ctx, pad, pad, inner, inner, size * 0.06);
+  } else {
+    traceRoundedRect(ctx, pad, pad, inner, inner, size * 0.25);
+  }
+}
+
+function drawLighting(ctx, size, params) {
+  const hx = (0.22 + 0.26 * params.shift) * size;
+  const hy = (0.18 + 0.22 * (0.5 + 0.5 * Math.cos(params.p1))) * size;
+
+  let gradient = ctx.createRadialGradient(hx, hy, 0, hx, hy, size * 0.78);
+  gradient.addColorStop(0, "rgba(255,255,255,0.16)");
+  gradient.addColorStop(0.45, "rgba(255,255,255,0.035)");
+  gradient.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+
+  gradient = ctx.createLinearGradient(0, 0, size, size);
+  gradient.addColorStop(0, "rgba(0,0,0,0)");
+  gradient.addColorStop(0.72, "rgba(0,0,0,0.025)");
+  gradient.addColorStop(1, "rgba(0,0,0,0.18)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+}
+
+function drawGrain(ctx, size, seed) {
+  const tile = document.createElement("canvas");
+  tile.width = 128;
+  tile.height = 128;
+  const tileCtx = tile.getContext("2d");
+  const image = tileCtx.createImageData(128, 128);
+  const data = image.data;
+  const rng = makeRng(`${seed}::grain`);
+
+  for (let i = 0; i < 128 * 128; i++) {
+    const value = 128 + Math.floor(rng() * 128);
+    const offset = i * 4;
+    data[offset] = value;
+    data[offset + 1] = value;
+    data[offset + 2] = value;
+    data[offset + 3] = Math.floor(rng() * 10);
+  }
+
+  tileCtx.putImageData(image, 0, 0);
+
+  ctx.save();
+  ctx.globalCompositeOperation = "overlay";
+  ctx.globalAlpha = 0.38;
+  ctx.fillStyle = ctx.createPattern(tile, "repeat");
+  ctx.fillRect(0, 0, size, size);
+  ctx.restore();
+}
+
+function renderAvatar(canvas, options) {
+  const seed = String((options && options.seed) || "seed");
+  const shape = (options && options.shape) || "rounded";
+  const size = (options && options.size) || 720;
+  const fieldRes = (options && options.fieldRes) || (size <= 260 ? 112 : size <= 700 ? 288 : 512);
+  const params = buildParams(seed);
+
+  const fieldCanvas = document.createElement("canvas");
+  fieldCanvas.width = fieldRes;
+  fieldCanvas.height = fieldRes;
+  const fieldCtx = fieldCanvas.getContext("2d");
+  const image = fieldCtx.createImageData(fieldRes, fieldRes);
+  const data = image.data;
+  let offset = 0;
+
+  for (let y = 0; y < fieldRes; y++) {
+    const v = (y + 0.5) / fieldRes;
+    for (let x = 0; x < fieldRes; x++) {
+      const u = (x + 0.5) / fieldRes;
+      const color = colorAt(params, u, v);
+      data[offset] = clamp(color[0], 0, 255);
+      data[offset + 1] = clamp(color[1], 0, 255);
+      data[offset + 2] = clamp(color[2], 0, 255);
+      data[offset + 3] = 255;
+      offset += 4;
+    }
+  }
+
+  fieldCtx.putImageData(image, 0, 0);
+
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, size, size);
+  ctx.save();
+  traceShape(ctx, size, shape);
+  ctx.clip();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(fieldCanvas, 0, 0, size, size);
+  drawLighting(ctx, size, params);
+  drawGrain(ctx, size, seed);
+  ctx.restore();
+
+  return params;
+}
+  </script>
+
+  <script>
+// Page state and UI wiring.
+
+const state = { seed: "hello", shape: "rounded" };
+const SHELF_SIZE = 16;
+const PREVIEW_SIZE = 720;
+const PREVIEW_FIELD_RES = 288;
+const TILE_SIZE = 240;
+const TILE_FIELD_RES = 112;
+const EXPORT_SIZE = 1024;
+const EXPORT_FIELD_RES = 512;
+
+const previewCanvas = document.getElementById("preview");
+const captionEl = document.getElementById("caption");
+const seedInput = document.getElementById("seed");
+const shuffleBtn = document.getElementById("shuffle");
+const paletteDotEl = document.getElementById("palette-dot");
+const paletteNameEl = document.getElementById("palette-name");
+const shapesEl = document.getElementById("shapes");
+const statusEl = document.getElementById("status");
+const pngBtn = document.getElementById("download-png");
+const copyBtn = document.getElementById("copy-seed");
+const shelfEl = document.getElementById("shelf");
+const shuffleGridBtn = document.getElementById("shuffle-grid");
+
+let shelfSeeds = [];
+
+function paletteSwatch(palette) {
+  const step = 100 / palette.stops.length;
+  const parts = palette.stops.map(
+    (stop, index) => `${stop} ${index * step}% ${(index + 1) * step}%`
+  );
+  return `conic-gradient(from 210deg, ${parts.join(", ")})`;
+}
+
+function renderStage() {
+  const seed = state.seed || "seed";
+  const info = describeSeed(seed);
+
+  paletteNameEl.textContent = info.palette.name;
+  paletteDotEl.style.background = paletteSwatch(info.palette);
+
+  renderAvatar(previewCanvas, {
+    seed,
+    shape: state.shape,
+    size: PREVIEW_SIZE,
+    fieldRes: PREVIEW_FIELD_RES
+  });
+  previewCanvas.setAttribute("aria-label", `${info.field.name} gradient avatar with seed ${seed}`);
+  captionEl.textContent = `${info.field.name} · “${seed}”`;
+}
+
+function updateShelfSelection() {
+  for (const tile of shelfEl.querySelectorAll(".tile")) {
+    const active = tile.dataset.seed === state.seed;
+    tile.classList.toggle("is-active", active);
+    if (active) tile.setAttribute("aria-current", "true");
+    else tile.removeAttribute("aria-current");
+  }
+}
+
+function setStatus(message) {
+  statusEl.textContent = message;
+}
+
+function update() {
+  setStatus("");
+  renderStage();
+  updateShelfSelection();
+}
+
+function randomSeed() {
+  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+  let out = "";
+  if (globalThis.crypto && globalThis.crypto.getRandomValues) {
+    const values = new Uint32Array(8);
+    globalThis.crypto.getRandomValues(values);
+    for (const value of values) out += chars[value % chars.length];
+  } else {
+    for (let i = 0; i < 8; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+}
+
+function makeShelfSeeds() {
+  const seeds = new Set();
+  while (seeds.size < SHELF_SIZE) seeds.add(randomSeed());
+  return [...seeds];
+}
+
+function renderShelf() {
+  shelfEl.textContent = "";
+
+  for (const seed of shelfSeeds) {
+    const info = describeSeed(seed);
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "tile";
+    tile.dataset.seed = seed;
+    tile.setAttribute("aria-label", `Load ${info.field.name} gradient avatar, seed ${seed}`);
+
+    const art = document.createElement("span");
+    art.className = "tile-art";
+
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    renderAvatar(canvas, {
+      seed,
+      shape: state.shape,
+      size: TILE_SIZE,
+      fieldRes: TILE_FIELD_RES
+    });
+    art.append(canvas);
+
+    const name = document.createElement("span");
+    name.className = "tile-name";
+    name.textContent = info.field.name;
+
+    const seedLabel = document.createElement("span");
+    seedLabel.className = "tile-seed";
+    seedLabel.textContent = seed;
+
+    tile.append(art, name, seedLabel);
+    tile.addEventListener("click", () => {
+      seedInput.value = seed;
+      state.seed = seed;
+      update();
+    });
+
+    shelfEl.append(tile);
+  }
+
+  updateShelfSelection();
+}
+
+function safeFileName(ext) {
+  const seed =
+    (state.seed || "seed")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 24) || "seed";
+  const field = describeSeed(state.seed || "seed").field.id;
+  return `mesh-${field}-${seed}.${ext}`;
+}
+
+function triggerDownload(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+SHAPES.forEach((shape) => {
+  const label = document.createElement("label");
+  label.className = "seg-option";
+
+  const input = document.createElement("input");
+  input.type = "radio";
+  input.name = "shape";
+  input.value = shape.id;
+  input.checked = shape.id === state.shape;
+  input.setAttribute("aria-label", `${shape.label} shape`);
+
+  const text = document.createElement("span");
+  text.textContent = shape.label;
+
+  input.addEventListener("change", () => {
+    if (!input.checked) return;
+    state.shape = shape.id;
+    update();
+    renderShelf();
+  });
+
+  label.append(input, text);
+  shapesEl.append(label);
+});
+
+seedInput.addEventListener("input", () => {
+  state.seed = seedInput.value.trim() || "seed";
+  update();
+});
+
+shuffleBtn.addEventListener("click", () => {
+  const next = randomSeed();
+  seedInput.value = next;
+  state.seed = next;
+  update();
+});
+
+shuffleGridBtn.addEventListener("click", () => {
+  shelfSeeds = makeShelfSeeds();
+  renderShelf();
+});
+
+copyBtn.addEventListener("click", async () => {
+  const text = state.seed || "seed";
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus("Seed copied.");
+    return;
+  } catch (error) {
+    seedInput.focus();
+    seedInput.select();
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch (copyError) {
+      copied = false;
+    }
+    setStatus(copied ? "Seed copied." : "Could not copy automatically. The seed is selected in the field.");
+  }
+});
+
+pngBtn.addEventListener("click", () => {
+  const name = safeFileName("png");
+  const canvas = document.createElement("canvas");
+  renderAvatar(canvas, {
+    seed: state.seed || "seed",
+    shape: state.shape,
+    size: EXPORT_SIZE,
+    fieldRes: EXPORT_FIELD_RES
+  });
+
+  canvas.toBlob((blob) => {
+    if (!blob) {
+      setStatus("Could not make the PNG here. Try again.");
+      return;
+    }
+    triggerDownload(blob, name);
+    setStatus(`PNG ready: ${name} — check your downloads.`);
+  }, "image/png");
+});
+
+shelfSeeds = makeShelfSeeds();
+renderShelf();
+seedInput.value = state.seed;
+renderStage();
+  </script>
+</body>
+</html>

@@ -1,8 +1,8 @@
-// Mesh Foundry avatars as tiny inline SVGs. Seeded by the workspace id, each avatar picks one of
-// three fields (Drift, Fold, Facet), a five-stop palette and a flow, then renders the field as 18
-// vertical gradient strips. That keeps the exact Mesh Foundry look at 32 px without images or
-// canvas, and works with Paseo's inline SVG icons on every platform.
-// Palettes, seeds and flow follow Mesh Foundry (artefact-lab).
+// Mesh Foundry avatars as inline SVGs. Seeded by the workspace id, each avatar picks one of two
+// fields (Drift or Facet), a four-stop duotone palette and a flow, then renders the field as 18
+// vertical gradient strips. That keeps the Mesh Foundry look at 32 px without images or canvas,
+// and works with Paseo's inline SVG icons on every platform. Palettes, seeds and flow follow the
+// Mesh Foundry lab copied to mesh-foundry/ (from artefact-lab).
 import type { PluginSvgIcon } from "@getpaseo/plugin/client";
 
 const TAU = Math.PI * 2;
@@ -20,7 +20,7 @@ interface Palette {
 }
 
 interface Field {
-  id: "drift" | "fold" | "facet";
+  id: "drift" | "facet";
   name: string;
 }
 
@@ -36,7 +36,6 @@ interface Params {
   amp: number;
   shift: number;
   flip: number;
-  cycles: number;
   ridgePhase: number;
   sharp: number;
   focusX: number;
@@ -46,24 +45,23 @@ interface Params {
 
 const FIELDS: readonly Field[] = [
   { id: "drift", name: "Drift" },
-  { id: "fold", name: "Fold" },
   { id: "facet", name: "Facet" },
 ];
 
-// Five stops each: muted and desaturated tones alongside richer colour.
+// Four stops each: two shades of each of two hues, with muted ends and richer centres.
 const PALETTES: readonly Palette[] = [
-  { name: "Afterglow", stops: ["#3d3446", "#8c6372", "#e08a78", "#f3b587", "#e9d4be"] },
-  { name: "Lagoon", stops: ["#2e3b44", "#4d6b7b", "#1f9a9f", "#9ac5b9", "#cfd9c6"] },
-  { name: "Iris", stops: ["#37364d", "#6b62a0", "#7e6ad4", "#bfa4d8", "#e7c8d8"] },
-  { name: "Solar", stops: ["#462f45", "#985764", "#e37260", "#f0ab7d", "#ecd7b7"] },
-  { name: "Forest", stops: ["#2f3d3a", "#4f6e62", "#2c9764", "#9cc0a0", "#d8dcba"] },
-  { name: "Monsoon", stops: ["#2f3a52", "#4e66a0", "#4b8ed6", "#98c4e4", "#c9e2dc"] },
-  { name: "Ember", stops: ["#3b333c", "#754f5c", "#c7695f", "#e99b78", "#efd0ae"] },
-  { name: "Orchid", stops: ["#3a354d", "#6d5d8c", "#8c5ac9", "#cf95b8", "#edc6b7"] },
-  { name: "Glacier", stops: ["#2f3f58", "#5b7596", "#4d9bd7", "#b7dce6", "#d9cfe0"] },
-  { name: "Clay", stops: ["#493b41", "#8b605a", "#d58661", "#dfbf97", "#b6c3a6"] },
-  { name: "Ultraviolet", stops: ["#2e3049", "#5c5a8f", "#6d52d2", "#b08cd9", "#d9a9d0"] },
-  { name: "Sakura", stops: ["#493842", "#8a6574", "#d18d9d", "#efb4b2", "#f2d5c1"] },
+  { name: "Blue & Green", stops: ["#1f3a5b", "#3b82c4", "#4da881", "#bfdfcc"] },
+  { name: "Indigo & Sky", stops: ["#2c3050", "#5a62bf", "#5aa7de", "#c3d9ec"] },
+  { name: "Teal & Gold", stops: ["#203b3f", "#2d9294", "#d5a354", "#e9d9b5"] },
+  { name: "Amber & Crimson", stops: ["#4a2536", "#b5455c", "#e5905a", "#f1d0b3"] },
+  { name: "Violet & Rose", stops: ["#3b2f5c", "#7a68c7", "#c9789d", "#efc3cf"] },
+  { name: "Purple & Gold", stops: ["#3c2b4f", "#7e59b8", "#d9a356", "#f0d7a7"] },
+  { name: "Olive & Sage", stops: ["#3b3b2a", "#80873e", "#8fb38c", "#c5dcc3"] },
+  { name: "Navy & Orange", stops: ["#29384a", "#3f7cc4", "#e28a52", "#f0cfb2"] },
+  { name: "Magenta & Coral", stops: ["#45283f", "#ab4b84", "#e07e72", "#f0c0ac"] },
+  { name: "Burgundy & Slate", stops: ["#442a3a", "#a84658", "#5478a8", "#c8d2df"] },
+  { name: "Ultraviolet & Pink", stops: ["#2d2c4e", "#6a57c8", "#c87aa8", "#ecd0dc"] },
+  { name: "Plum & Sakura", stops: ["#463442", "#a85c7b", "#e59da9", "#f3d3c6"] },
 ].map((palette) => ({ ...palette, rgb: palette.stops.map(hexToRgb) }));
 
 function hexToRgb(hex: string): Rgb {
@@ -135,7 +133,6 @@ function buildParams(seed: string) {
     amp: 0.06 + rng() * 0.07,
     shift: rng(),
     flip: rng() < 0.5 ? -1 : 1,
-    cycles: 0.92 + rng() * 0.14,
     ridgePhase: rng(),
     sharp: rng() < 0.5 ? 0 : 0.55 + rng() * 0.45,
     focusX: 0.3 + rng() * 0.4,
@@ -206,23 +203,6 @@ function colorAt(params: Params, u: number, v: number) {
     const crispWeight = 0.03 + gate * 0.68;
     const weight = softWeight + params.sharp * (crispWeight - softWeight);
     return mixColor(sampleStops(rgb, t1), sampleStops(rgb, t2), clamp(weight, 0, 0.71));
-  }
-
-  if (params.field.id === "fold") {
-    const ax = Math.cos(params.angle * 0.35);
-    const ay = Math.sin(params.angle * 0.35);
-    const norm = 0.5 * (Math.abs(ax) + Math.abs(ay));
-    const d = ((wx - 0.5) * ax + (wy - 0.5) * ay) / (2 * norm);
-    const s = clamp(0.5 + d, 0, 1);
-    const phase = (s - 0.5) * params.cycles + 0.5 + 0.09 * Math.sin(TAU * wy * params.f2 + params.p1);
-    const soft = 0.5 + 0.5 * Math.cos(TAU * phase);
-    if (params.sharp === 0) return sampleStops(rgb, soft);
-
-    const frac = phase - Math.floor(phase);
-    const crease = Math.abs(2 * frac - 1);
-    const wave = soft + params.sharp * 0.78 * (crease - soft);
-    const t = clamp(0.5 + (wave - 0.5) * (1 + params.sharp * 0.75), 0, 1);
-    return sampleStops(rgb, t);
   }
 
   // facet: 3×3 control points, bilinear planes (triangulated when sharp)

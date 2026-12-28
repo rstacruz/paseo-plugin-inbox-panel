@@ -782,7 +782,7 @@ const PANEL_CSS = `
   .row-main.hovered:not(.active) { background: var(--hover); }
   .row-layout { display: flex; align-items: flex-start; }
   .row.avatars .row-layout { padding-top: 6px; }
-  .row-avatar { flex: 0 0 auto; width: 32px; height: 32px; margin: 0 12px 0 10px; border-radius: 50%; overflow: hidden; }
+  .row-avatar { flex: 0 0 auto; width: 32px; height: 32px; margin: 4px 12px 0 10px; border-radius: 50%; overflow: hidden; }
   .row-avatar svg { display: block; width: 32px; height: 32px; }
   .row-content { flex: 1; min-width: 0; }
   .row.avatars .row-top { padding-left: 0; }
