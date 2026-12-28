@@ -1,6 +1,12 @@
 # Inbox Panel for Paseo
 
-A [Paseo](https://paseo.sh) plugin that replaces the sidebar with an email-style inbox of agents: what needs you stays in the inbox, settle it when you are finished, snooze or pin the rest, and see a short update recap for finished turns. See [OVERVIEW.md](OVERVIEW.md) for how it behaves.
+A [Paseo](https://paseo.sh) plugin that turns the sidebar into an email-style inbox for agents.
+
+- Agents that need you stay in the inbox; settle them when you are done.
+- Snooze, pin, or archive the rest.
+- See a short recap of each finished turn.
+
+See [OVERVIEW.md](OVERVIEW.md) for full behavior.
 
 ![Inbox Panel sidebar demo](demo/inbox-panel-demo.png)
 
@@ -10,25 +16,39 @@ A [Paseo](https://paseo.sh) plugin that replaces the sidebar with an email-style
 paseo plugin add git:rstacruz/paseo-plugin-inbox-panel
 ```
 
-Then pick **Inbox Panel** under Settings → Sidebar view.
+Then pick **Inbox Panel** under Settings → Sidebar view. Requires Paseo 0.16.2+. No build step: the plugin uses only libraries Paseo provides.
 
-Requires Paseo 0.16.2 or later. The plugin uses only libraries Paseo provides, so there is no build step.
+## Highlights
 
-## Avatars
+### Agents sorted like email
 
-Each row shows a 32 px circular Mesh Foundry avatar to the left of the title, aligned with the title text. The avatar is seeded from the workspace id, so it stays the same across reloads and hosts; its field (Drift or Facet), one of 20 four-stop duotone palettes, the flow and one of a hand-picked pool of Lucide icons (arbitrary shapes and every chess piece) follow Mesh Foundry. The icon is drawn in the palette's darkest stop, a dark colour in a compatible hue. Title, recap and meta stay in the column to its right, and rows use the full width again when avatars are off.
+Agents that need you stay at the top; finished, failed, and approval-waiting agents land in the inbox. Optional seeded Mesh Foundry avatars sit beside each row.
 
-Avatars are drawn locally as inline SVGs (no images or network). Use **Show avatars** in the top-bar options menu to turn them on or off; off by default.
+![Inbox, Pinned, Running, Snoozed and Settled sections](assets/screenshot-overview.png)
 
-## Update summaries
+### Updates stay with the row
 
-Inbox, Pinned, Snoozed and Settled rows can show a short update subtitle for the last finished turn:
+Each finished turn carries a one-line recap under its title, in **Show message** or **Show recap** mode. Minimal mode keeps the compact row.
 
-- **Display modes** (top-bar options button, three-way, default **Show message**): Minimal, Show message, Show recap. In non-Minimal modes, rows with an update or running prompt show a compact unboxed subtitle under the title: recap/prompt, an inline next-steps line joined with `·`, then a muted footer with the PR chip to the left of the project/host line. The three-dot menu sits at the right end of the title line and extra vertical spacing separates rows, while the whole subtitle opens the workspace. Minimal mode hides subtitles and extra spacing, keeps the meta line below the title, and keeps the menu at the bottom right. The host dropdown sits on the left of the same top bar when multiple hosts are configured. A divider below the hint adds a **Show avatars** checkbox, unchecked by default. Host, update mode and Show avatars are saved per device and survive plugin reloads and app restarts; legacy recap-next selections map to Show recap.
-- **Fallback**: the first prose paragraph of the last assistant message, clipped to at most 100 characters at a word boundary with an ellipsis, skipping headings, tables, fenced code, markdown markup and emojis. It stays stored after the AI result arrives.
-- **Recap and next steps**: a recap line with a `MessageSquare` icon for AI recaps and `MessageCircleMore` for fallback text (accent `LoaderCircle` spinner while pending), plus up to two next steps on one row with an accent `CornerDownRight` icon, joined with a muted ` · ` separator and a muted ` +N more` when collapsed. Pending rows show the spinner beside the clipped fallback; failed turns show the error text. Next steps are hidden in Show message, pending and error states. Running rows use the same inline subtitle for the last user prompt (with a `User` icon), clipped like a fallback.
-- **Small model**: Paseo's `metadataGeneration.providers` are tried in order when set; otherwise the plugin matches `haiku`, `gpt-5.4-mini` (thinking low), `minimax-m3` and `nemotron-3-super` against enabled, ready providers with models. No model means message-only and no helper agent. Prompts cap the recap at 100 characters and each next step at 6 words (0-3 steps); emojis are stripped from model recaps and next steps; only the last assistant message is sent, capped around 6,000 characters keeping the tail.
-- **Styling**: the borderless `SlidersHorizontal` options icon colors to accent when a non-Minimal mode is active; subtitles are unboxed with muted project/host/PR metadata and consistent foreground text for titles, recaps and prompts across read and unread rows.
+![Update recap and next steps under each row](assets/screenshot-updates.png)
+
+### Snooze it, wake to it later
+
+Defer a row by an hour, three hours, tomorrow morning, next Monday, or a custom interval. Snoozed rows show their wake time and return to the inbox or Pinned.
+
+![Snooze presets under a row](assets/screenshot-snooze.png)
+
+### Finished? Settle it
+
+Settling moves an agent to the Settled drawer without touching the workspace. It returns to the inbox when it runs again or needs you; the drawer can archive everything at once.
+
+![Settled drawer with archive-all button](assets/screenshot-settled.png)
+
+### Every host, one inbox
+
+When multiple hosts are configured, the top-bar dropdown filters the list by host or shows them all. Status stays in sync across connected clients.
+
+![Host dropdown in the top bar](assets/screenshot-hosts.png)
 
 ## Development
 
@@ -38,8 +58,10 @@ npm run typecheck
 npm test
 ```
 
-Regenerate the demo pages with `npm run demo`. Avatar seed math and palettes live in `shared/mesh-foundry.ts`, shared by `client/mesh-avatar.ts` and the Mesh Foundry lab (`mesh-foundry/index.html`). After editing the core, run `npm run lab:sync` to regenerate `mesh-foundry/core.js`; `npm test` checks it is in sync. Install a local checkout with `paseo plugin install <path>` and reload after edits with `paseo plugin reload paseo-inbox-panel`.
+- `npm run demo` regenerates the demo pages.
+- Avatar math and palettes live in `shared/mesh-foundry.ts`. After editing, run `npm run lab:sync` to update `mesh-foundry/core.js`; `npm test` checks it is in sync.
+- Local install: `paseo plugin install <path>`; reload after edits with `paseo plugin reload paseo-inbox-panel`.
 
 ## Credits
 
-Forked from [githubbzxs/paseo-plugin-inbox](https://github.com/githubbzxs/paseo-plugin-inbox), originally by [0xbpsyche](https://github.com/0xbpsyche). The inbox mode is modeled on t3code's inbox. Mesh Foundry icons come from [Lucide](https://lucide.dev) (ISC).
+Forked from [githubbzxs/paseo-plugin-inbox](https://github.com/githubbzxs/paseo-plugin-inbox), originally by [0xbpsyche](https://github.com/0xbpsyche). Inbox mode is modeled on t3code's inbox. Mesh Foundry icons come from [Lucide](https://lucide.dev) (ISC).

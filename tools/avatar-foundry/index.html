@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Avatar foundry</title>
+  <meta name="description" content="A local procedural Orbital avatar maker. Each seed picks one of eight space scenes, a dark palette, planet texture, ring style, moons and details. Draws deterministic SVG in your browser and exports PNG or SVG; no image service or account needed.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <div>
+        <h1>Avatar foundry</h1>
+        <p class="lede">Orbital avatars drawn from a single seed. The seed picks the scene, dark palette, planet texture, rings and moons — pick a shape. Same seed, same look, no image service.</p>
+      </div>
+      <p class="masthead-note">drawn locally · svg + png</p>
+    </header>
+
+    <main class="workspace">
+      <section class="stage" aria-label="Orbital avatar preview">
+        <div class="preview-column">
+          <div id="preview" class="preview-frame"></div>
+          <p id="caption" class="caption"></p>
+        </div>
+
+        <div class="controls">
+          <div class="field">
+            <label for="seed">Seed</label>
+            <div class="seed-row">
+              <input id="seed" type="text" value="paseo" maxlength="64" spellcheck="false" autocomplete="off" autocapitalize="off">
+              <button id="shuffle" class="btn" type="button">Randomise</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" id="palette-label">Palette</span>
+            <div class="palette-readout" aria-labelledby="palette-label">
+              <span id="palette-dot" class="palette-dot" aria-hidden="true"></span>
+              <span id="palette-name" class="palette-name"></span>
+              <span class="palette-hint">picked by seed</span>
+            </div>
+          </div>
+
+          <fieldset class="fieldset">
+            <legend>Shape</legend>
+            <div id="shapes" class="segmented"></div>
+          </fieldset>
+
+          <div class="actions">
+            <button id="download-png" class="btn primary" type="button">Download PNG</button>
+            <button id="download-svg" class="btn" type="button">Download SVG</button>
+            <button id="copy-seed" class="btn quiet" type="button">Copy seed</button>
+          </div>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="shelf" aria-labelledby="variants-heading">
+        <div class="shelf-head">
+          <div>
+            <h2 id="variants-heading">Random variants</h2>
+            <p>Tap a tile to load it above.</p>
+          </div>
+          <button id="shuffle-grid" class="btn shelf-shuffle" type="button">New batch</button>
+        </div>
+        <div id="shelf" class="shelf-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/core.js"></script>
+  <script src="js/orbital.js"></script>
+  <script src="js/orbital-more.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

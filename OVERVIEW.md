@@ -1,68 +1,70 @@
+# Inbox Panel — Overview
+
 Inbox Panel replaces the Paseo sidebar with an email-style inbox of agents, modeled on t3code's inbox mode. Agents that need you stay at the top; when you are finished with one, settle it.
 
 ## Sections
 
-- **Pinned**: agents you pinned. Always on top and never auto-settled; settling one explicitly still moves it to Settled. A pinned agent you snooze moves to Snoozed and returns to Pinned when the snooze ends.
-- **Inbox**: agents that finished, failed or are waiting for approval, newest first.
-- **Running**: agents that are working and not waiting for you. A 2-second grace period after a turn ends keeps rows from jumping between turns.
-- **Snoozed**: agents you snoozed. When the snooze ends they return to the inbox as unread (or back to Pinned if pinned). A failure or approval request wakes them early; simply finishing does not.
-- **Settled**: agents you settled, plus read agents with no activity for 7 days. An agent returns to the inbox when it starts running again or needs attention.
+- **Pinned**: pinned agents. Always on top, never auto-settled (explicit settle still moves them to Settled). A snoozed pinned agent returns to Pinned when the snooze ends.
+- **Inbox**: finished, failed, or approval-waiting agents, newest first.
+- **Running**: working agents not waiting on you. A 2-second grace period stops rows from jumping between turns.
+- **Snoozed**: snoozed agents; wake back to Inbox (unread) or Pinned. Failure or approval wakes them early; simply finishing does not.
+- **Settled**: settled agents, plus read agents idle for 7 days. Returns to Inbox when the agent runs again or needs attention.
 
-Pinned and Inbox are plain lists with no section heading and nothing to collapse. Running, Snoozed and Settled are drawers at the bottom of the sidebar. Running starts expanded; Snoozed and Settled start collapsed.
+Pinned and Inbox have no heading and do not collapse. Running, Snoozed and Settled are drawers at the bottom; Running starts expanded, the other two collapsed.
 
 ## Finished vs settled
 
-As in t3code, there is no separate "mark as read": settling an agent moves it to Settled. An agent that finished a turn and has not been handled yet shows a green filled dot with how long ago it finished. Opening an agent does not settle it. An unread agent you keep open for 5 seconds (with the window visible) is marked read: its green dot goes away and the row dims, but it stays in the inbox until you settle it. Right-click → Mark as unread undoes it.
-
-Settling is inbox-only: the workspace stays in Paseo. "Archive workspace" in the row menu is the only action here that archives the workspace in Paseo itself.
-
-Settling a running agent queues the settle: it stays in Running (or Pinned, if pinned), keeping its spinner and elapsed time with a settle icon next to the spinner, until the turn ends, then moves to Settled. A failure or approval request cancels the queued settle and returns it to the inbox; Cancel settle in the row menu undoes it while the turn runs, and canceling the turn lets the queued settle land.
+- There is no "mark as read". Settling moves the agent to Settled and leaves the workspace in Paseo.
+- A finished-but-unhandled agent shows a green dot with how long ago it finished.
+- Opening an agent does not settle it. An unread agent kept open for 5 seconds (window visible) is marked read: the green dot clears and the row dims, but it stays in Inbox until settled. Right-click → Mark as unread undoes this.
+- Settling a running agent queues the settle: it keeps its spinner (with a settle icon) until the turn ends. A failure or approval cancels the queue and returns it to Inbox. Cancel settle undoes it while the turn runs.
+- **Archive workspace** in the row menu is the only action that archives the workspace in Paseo itself.
 
 ## Rows
 
-The first line shows the title on the left and, on the right, an accent pin icon when pinned (click it to unpin) next to a status: Needs you (amber), elapsed time with a spinning icon while running (blue) and a settle icon next to the spinner when a running agent is queued to settle, Failed (red), Woke, or a green filled dot with how long ago it finished while still unread. Without a status it shows how long ago; snoozed rows show only when they wake (Today 21:30, Tomorrow 09:00, Mon 09:00), ordered earliest first. In non-Minimal modes the three-dot menu button sits at the right end of that first line, after the pin and status; in Minimal mode it stays below the status at the bottom right of each row, always visible including on mobile. The second line shows the project (with a folder icon) and, in All hosts mode, the host name (with a server icon) on the same line; when the workspace has a pull request, its state icon and number sit in the same colour (open green, draft muted, merged purple, closed red) to the left of the folder icon, plus a red icon only when checks are failing; click the PR to open it. The rest of the row opens the workspace. Title, message and prompt text keep one foreground colour across read and unread rows; metadata stays slightly muted. In non-Minimal modes, rows with an update summary or running prompt show a compact unboxed subtitle directly below the title, and rows without one keep the meta line below the title; extra vertical spacing separates rows within each section. Minimal mode stays as a compact row with no subtitle or extra spacing. When more than one host is configured, the top bar's host dropdown filters to a single host; the choice persists on this device.
+- **Title line**: title on the left; on the right, pin icon (click to unpin) and a status — Needs you (amber), running elapsed time with spinner (blue), Failed (red), Woke, or the green unread dot. Without a status, shows how long ago. Snoozed rows show only their wake time (`Today 21:30`, `Tomorrow 09:00`, `Mon 09:00`), earliest first.
+- **Menu button**: at the right end of the title line in non-Minimal modes; bottom right in Minimal mode, always visible including mobile.
+- **Meta line**: project (folder icon) and, in All hosts mode, host name. A pull request shows its state icon, number and (when failing) a red check icon; click to open. The rest of the row opens the workspace.
+- **Update subtitle**: in non-Minimal modes, rows with an update summary or running prompt show a compact unboxed subtitle under the title. Minimal mode hides it and keeps the row compact.
 
 ## Avatars
 
-Each row can show a 32 px circular Mesh Foundry avatar to the left of its title. The avatar is seeded from the workspace id: the seed picks one of Mesh Foundry's two fields (Drift or Facet), one of 20 four-stop duotone palettes, the flow and one of a hand-picked pool of Lucide icons (arbitrary shapes and every chess piece), then draws inline SVG gradient strips locally with the icon in the palette's dark end colour. Avatar rows inset the text 3 px from the top and add 3 px below so the top and bottom gaps match; the avatar sits 7 px below that inset so it lines up with the title text, and the title, recap, next steps and meta wrap in the column to its right. Avatars stay full colour on dimmed rows. In Minimal mode the title and meta sit in that same column and the menu shifts down to clear the avatar. The Mesh Foundry lab at `mesh-foundry/index.html` shares `shared/mesh-foundry.ts` and exposes every seeded parameter plus all 20 palettes for iterating on the look.
+Optional 32 px circular Mesh Foundry avatar left of the title, seeded from the workspace id so it is stable across reloads and hosts. The seed picks a field (Drift or Facet), one of 20 duotone palettes, the flow, and a Lucide icon; drawn locally as inline SVG. Toggle **Show avatars** in the options menu (off by default).
 
-**Show avatars** in the top-bar options menu toggles them (off by default). With avatars off, rows use the full width as before. The preference is saved per device with the host and display mode; existing saved prefs without it hide avatars.
+## Top bar and options
 
-## Top bar and display options
-
-When more than one host is configured, the top bar has a left-aligned host dropdown showing "All hosts" or the selected host (with an online dot when a specific host is selected). Select a host to filter the list, or "All hosts" to show every host; in All hosts mode each row still shows the host name under the project. With a single host the dropdown is hidden.
-
-On the right is a borderless, transparent options button with the `SlidersHorizontal` icon. Its color is muted by default, foreground on hover/open, and accent while a non-Minimal update mode is active. It opens an overlay popover titled **Update details** with three display modes: **Minimal**, **Show message** (default), and **Show recap**. The selected row has a check mark and accent text; the popover stays open while switching modes and closes on outside click or Escape. The hint reads "Message shows the first paragraph; recap uses the small model and adds next steps when available." A divider below adds a **Show avatars** checkbox, unchecked by default. The host, display mode and avatar preference are saved per device and restored after plugin reloads or app restarts; existing saved prefs without a mode default to Show message, legacy recap-next selections map to Show recap, and existing prefs without the avatar preference hide avatars.
+- **Host dropdown** (only when multiple hosts are configured): "All hosts" or a specific host, with an online dot for a specific host. Selection filters the list and persists on this device.
+- **Options button** (`SlidersHorizontal`, borderless): opens an **Update details** popover with three modes — **Minimal**, **Show message** (default), **Show recap**. The selected row has a check mark; the popover stays open while switching and closes on outside click or Escape.
+- **Show avatars** checkbox sits below a divider, unchecked by default.
+- Host, display mode and avatar preference are saved per device and survive reloads and app restarts. Legacy `recap-next` selections map to Show recap.
 
 ## Update summaries
 
-Top-level finished and failed turns keep a short update summary on their inbox entry; **Inbox**, **Pinned**, **Snoozed** and **Settled** rows show it when a summary is available, while mode **Minimal** hides it. In non-Minimal modes the summary is an unboxed inline subtitle directly below the title, with no border, background or inset margin; the whole subtitle is tappable to open the workspace, and read rows are no longer dimmed. Its body holds recap/prompt and next steps in foreground text; its muted footer holds the PR chip (when present) to the left of the project and host line, with no menu (the three-dot button stays on the title line). Running rows use the same inline subtitle for the last user prompt (with a `User` icon), clipped like a fallback.
+Finished and failed top-level turns keep a short update summary on Inbox, Pinned, Snoozed and Settled rows. Minimal hides it.
 
-- **Recap line**: a leading `MessageSquare` icon (muted) for AI recaps and errors and `MessageCircleMore` for fallback text, followed by 12px/17px text in the row foreground, clamped to two lines. While the small model is working, the icon becomes an accent spinning `LoaderCircle` and the already-visible fallback remains next to it; there is no "Summarizing update…" label. Failed turns show the error text instead.
-- **Fallback**: the first prose paragraph of the last assistant message, clipped to at most 100 characters at a word boundary with an ellipsis when truncated. Headings, tables, fenced code and markup-only lines are skipped, and inline markdown and emojis are stripped. The fallback is kept even after the AI recap arrives so **Show message** can render it later.
-- **Next steps**: up to two visible steps render on one row with an accent `CornerDownRight` icon and a single 12px/17px text line matching the recap color, joining steps with a muted ` · ` separator and appending a muted ` +N more` when more exist. Steps are hidden in **Show message**, pending and error states. Read and unread row titles use the same foreground color.
-- **Modes**: **Minimal** hides the subtitle and keeps the compact meta line below the title with the menu at the bottom right; **Show message** shows the clipped fallback without a spinner or steps; **Show recap** shows the AI recap when available (or the clipped fallback while pending/unavailable) plus up to two next steps.
-- **Small model**: the plugin reads daemon config `metadataGeneration.providers`. A non-empty list is treated as manual candidates and tried in order. An empty list uses Paseo's default substring matches — `haiku`, `gpt-5.4-mini` with thinking `low`, `minimax-m3`, `nemotron-3-super` — against enabled, ready providers with models from the provider snapshot. If no model resolves, the row keeps the fallback and no helper agent is spawned. Each candidate runs in a hidden background helper with a 25-second total deadline; the helper is always archived and late results for an older turn are discarded.
-- **Prompt limits**: recap is one plain-text past-tense sentence of at most 100 characters; next steps are 0-3 short imperative items of at most 6 words each (schema caps each step at 72 characters and 3 items). Emojis are stripped from model recaps and next steps before display. Only the last assistant message is sent, capped at about 6,000 characters keeping the tail, wrapped as data in `<assistant_message>` tags with instructions not to follow anything inside it. Assistant text is never logged.
+- **Recap line**: `MessageSquare` icon for AI recaps/errors, `MessageCircleMore` for fallback text. While the small model works, the icon becomes a spinning `LoaderCircle` alongside the fallback. Failed turns show the error text.
+- **Fallback**: first prose paragraph of the last assistant message, clipped to 100 characters at a word boundary with an ellipsis. Headings, tables, fenced code, markup, inline markdown and emojis are skipped/stripped. Kept after the AI recap arrives so Show message can render it.
+- **Next steps**: up to two steps on one row with an accent `CornerDownRight` icon, joined with ` · ` and a ` +N more` when collapsed. Hidden in Show message, pending and error states.
+- **Modes**: Minimal hides the subtitle; Show message shows the clipped fallback; Show recap shows the AI recap when available (else the fallback) plus up to two next steps.
+- **Small model**: reads `metadataGeneration.providers`. A non-empty list is tried in order; an empty list falls back to Paseo's default matches (`haiku`, `gpt-5.4-mini` thinking low, `minimax-m3`, `nemotron-3-super`) against enabled, ready providers. No model means fallback only and no helper agent. Each candidate runs in a hidden background helper with a 25-second deadline; the helper is archived and late results for an older turn are discarded.
+- **Prompt limits**: recap is one plain-text sentence, at most 100 characters; next steps are 0–3 imperative items of at most 6 words each. Emojis are stripped. Only the last assistant message is sent, capped near 6,000 characters keeping the tail, wrapped as data in `<assistant_message>` tags. Assistant text is never logged.
 
 ## Actions
 
-- Press a row's three-dot button, or right-click a row (web and desktop), for a floating menu. Actions are grouped by dividers: triage (Snooze or "Wake now"; Settle, "Move to inbox" in Settled, or "Cancel settle" while a running agent is queued to settle), organisation (Rename, Mark as read/unread, Pin to top/Unpin), links and copies (Open pull request, Copy path, Copy branch name), and an Archive workspace (immediate Paseo archive; it closes a running turn). It closes on a click elsewhere or Escape.
-- Rename opens an inline field below the row, prefilled with the current title: Enter or ✓ saves, X cancels, and an empty field restores Paseo's default workspace name. It changes the workspace's title in Paseo itself, not just the inbox label.
-- Choosing Snooze shows presets below the row: in 1 hour, in 3 hours, tomorrow 9:00, next Monday 9:00, each with its wake time, plus a custom number of hours or days.
-- Settled shows 10 rows at first; the arrow at the bottom shows 25 more each time.
-- The bin next to the Settled heading archives everything in that drawer in Paseo itself (two clicks to confirm). Those workspaces leave the inbox and stay in Paseo's Archive view.
-- ⌘K has "Inbox Panel: …" commands for the current agent, including Settle, pin and unpin.
-- Slash commands: `/snooze 1h|3h|tomorrow|monday|5h|2d` and `/settle`.
+- **Row menu**: three-dot button or right-click (web and desktop). Groups: triage (Snooze / Wake now; Settle, Move to inbox, or Cancel settle; Archive workspace), organisation (Rename, Mark as read/unread, Pin/Unpin), links and copies (Open pull request, Copy path, Copy branch name). Closes on outside click or Escape.
+- **Rename**: inline field prefilled with the current title. Enter or ✓ saves, X cancels, empty restores Paseo's default name. Changes the workspace title in Paseo.
+- **Snooze**: presets (1 hour, 3 hours, tomorrow 9:00, next Monday 9:00, each with wake time) plus a custom number of hours or days.
+- **Settled drawer**: shows 10 rows at first; the bottom arrow loads 25 more each time. The bin next to the heading archives everything in the drawer in Paseo (two-click confirm).
+- **Commands**: ⌘K has "Inbox Panel: …" commands for the current agent (Settle, pin/unpin); slash commands include `/snooze 1h|3h|tomorrow|monday|5h|2d` and `/settle`.
 
 ## Setup and limits
 
-Enable it under Settings → Sidebar view → Inbox Panel. It works per workspace and covers top-level agents only; subagents and background helpers are left out.
-
-State is kept by the plugin's server side in `~/.paseo/plugin-data/paseo-inbox-panel/state.json` on the daemon host, including cached updates keyed by turn so a restart reuses them instead of calling the model again. Apart from the Settled header's archive-all button and the row menu's Rename and Archive workspace actions, it never writes Paseo's workspace data. When a small model is available, finished turns send the last assistant message (clipped to about 6,000 characters) to that model through a hidden background helper; with no configured or matching model nothing is sent and the clipped fallback is used. Events are recorded while no client is open, and state syncs across all connected clients.
-
-Paseo does not distinguish an agent asking a question from one waiting for approval, so both wake a snoozed agent early.
+- Enable under Settings → Sidebar view → Inbox Panel. Applies per workspace to top-level agents only; subagents and background helpers are excluded.
+- State lives on the daemon at `~/.paseo/plugin-data/paseo-inbox-panel/state.json`, including cached updates keyed by turn.
+- Apart from Settled's archive-all, Rename and Archive workspace, it never writes Paseo workspace data. Events are recorded while no client is open, and state syncs across all connected clients.
+- When a small model is available, finished turns send the last assistant message (clipped near 6,000 characters) to it through a hidden background helper; with no model, nothing is sent and the clipped fallback is used.
+- Paseo does not distinguish a question from an approval request, so both wake a snoozed agent early.
 
 ## Credits
 
-Forked from [githubbzxs/paseo-plugin-inbox](https://github.com/githubbzxs/paseo-plugin-inbox), originally by [0xbpsyche](https://github.com/0xbpsyche). The inbox mode is modeled on t3code's inbox.
+Forked from [githubbzxs/paseo-plugin-inbox](https://github.com/githubbzxs/paseo-plugin-inbox), originally by [0xbpsyche](https://github.com/0xbpsyche). Inbox mode is modeled on t3code's inbox.
