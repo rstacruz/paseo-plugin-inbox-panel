@@ -1,6 +1,52 @@
 # Inbox Panel — Overview
 
-Inbox Panel replaces the Paseo sidebar with an email-style inbox of agents, modeled on t3code's inbox mode. Agents that need you stay at the top; when you are finished with one, settle it.
+A [Paseo](https://paseo.sh) plugin that turns the sidebar into an email-style inbox for agents, modeled on t3code's inbox mode.
+
+- Agents that need you stay in the inbox; settle them when you are done.
+- Snooze, pin, or archive the rest.
+- See a short recap of each finished turn.
+
+![Inbox Panel sidebar demo](demo/inbox-panel-demo.png)
+
+## Install
+
+```bash
+paseo plugin add git:rstacruz/paseo-plugin-inbox-panel
+```
+
+Then pick **Inbox Panel** under Settings → Sidebar view. Requires Paseo 0.16.2+. No build step: the plugin uses only libraries Paseo provides.
+
+## Highlights
+
+### Agents sorted like email
+
+Agents that need you stay at the top; finished, failed, and approval-waiting agents land in the inbox. Optional seeded Mesh Foundry avatars sit beside each row.
+
+![Inbox, Pinned, Running, Snoozed and Settled sections](assets/screenshot-overview.png)
+
+### Updates stay with the row
+
+Each finished turn carries a one-line recap under its title, in **Show message** or **Show recap** mode. Minimal mode keeps the compact row.
+
+![Update recap and next steps under each row](assets/screenshot-updates.png)
+
+### Snooze it, wake to it later
+
+Defer a row by an hour, three hours, tomorrow morning, next Monday, or a custom interval. Snoozed rows show their wake time and return to the inbox or Pinned.
+
+![Snooze presets under a row](assets/screenshot-snooze.png)
+
+### Finished? Settle it
+
+Settling moves an agent to the Settled drawer without touching the workspace. It returns to the inbox when it runs again or needs you; the drawer can archive everything at once.
+
+![Settled drawer with archive-all button](assets/screenshot-settled.png)
+
+### Every host, one inbox
+
+When multiple hosts are configured, the top-bar dropdown filters the list by host or shows them all. Status stays in sync across connected clients.
+
+![Host dropdown in the top bar](assets/screenshot-hosts.png)
 
 ## Sections
 
@@ -65,6 +111,18 @@ Finished and failed top-level turns keep a short update summary on Inbox, Pinned
 - When a small model is available, finished turns send the last assistant message (clipped near 6,000 characters) to it through a hidden background helper; with no model, nothing is sent and the clipped fallback is used.
 - Paseo does not distinguish a question from an approval request, so both wake a snoozed agent early.
 
+## Development
+
+```bash
+npm install
+npm run typecheck
+npm test
+```
+
+- `npm run demo` regenerates the demo pages.
+- Avatar math and palettes live in `shared/mesh-foundry.ts`. After editing, run `npm run lab:sync` to update `mesh-foundry/core.js`; `npm test` checks it is in sync.
+- Local install: `paseo plugin install <path>`; reload after edits with `paseo plugin reload paseo-inbox-panel`.
+
 ## Credits
 
-Forked from [githubbzxs/paseo-plugin-inbox](https://github.com/githubbzxs/paseo-plugin-inbox), originally by [0xbpsyche](https://github.com/0xbpsyche). Inbox mode is modeled on t3code's inbox.
+Forked from [githubbzxs/paseo-plugin-inbox](https://github.com/githubbzxs/paseo-plugin-inbox), originally by [0xbpsyche](https://github.com/0xbpsyche). Inbox mode is modeled on t3code's inbox. Mesh Foundry icons come from [Lucide](https://lucide.dev) (ISC).
