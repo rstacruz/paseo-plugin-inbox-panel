@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Mesh foundry</title>
-  <meta name="description" content="A seed-drawn mesh gradient avatar maker. Each seed picks a field, a four-colour palette and its own flow, and every seeded parameter can be tweaked live alongside all 20 palettes. Transparent PNG export, drawn locally with no account, library or image service.">
+  <meta name="description" content="A seed-drawn mesh gradient avatar maker. Each seed picks a field, a four-colour palette, its own flow and an arbitrary Lucide icon, and every seeded parameter can be tweaked live alongside all 20 palettes. Transparent PNG export, drawn locally with no account, library or image service.">
   <style>
 /* A dark specimen table: one large soft gradient above a quiet wall of seeds. */
 :root {
@@ -802,7 +802,7 @@ button { cursor: pointer; }
     <header class="masthead">
       <div>
         <h1>Mesh foundry</h1>
-        <p class="lede">Seed-drawn gradient avatars. Each seed chooses a field — Drift or Facet — a four-colour palette and its own flow, from soft bands to sharp convergences. Tweak any seeded parameter below, or pick from all 20 palettes.</p>
+        <p class="lede">Seed-drawn gradient avatars. Each seed chooses a field — Drift or Facet — a four-colour palette, its own flow and an arbitrary Lucide icon, from soft bands to sharp convergences. Tweak any seeded parameter below, or pick from all 20 palettes.</p>
       </div>
       <p class="masthead-note">drawn locally · 1024 px png</p>
     </header>
@@ -884,10 +884,12 @@ button { cursor: pointer; }
   <script>
 (() => {
 // Canvas rendering for the lab preview, export and variants; the seed math lives in core.js.
-const { TAU, clamp, litColor, makeRng, PALETTES, FIELDS, buildParams } = globalThis.MeshFoundry;
+const { TAU, clamp, litColor, iconColor, makeRng, PALETTES, FIELDS, buildParams } = globalThis.MeshFoundry;
 
 const state = { seed: "hello", shape: "rounded", overrides: {} };
 const SHELF_SIZE = 16;
+const ICON_RATIO = 0.5;
+const ICON_STROKE = 2.2;
 const PREVIEW_SIZE = 720;
 const PREVIEW_FIELD_RES = 288;
 const PREVIEW_DRAFT_FIELD_RES = 144;
@@ -1016,6 +1018,21 @@ function drawGrain(ctx, size, seed) {
   ctx.restore();
 }
 
+function drawIcon(ctx, size, params) {
+  const scale = (size * ICON_RATIO) / 24;
+  const offset = (size - 24 * scale) / 2;
+  const ink = iconColor(params);
+  ctx.save();
+  ctx.translate(offset, offset);
+  ctx.scale(scale, scale);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = `rgb(${Math.round(ink[0])}, ${Math.round(ink[1])}, ${Math.round(ink[2])})`;
+  ctx.lineWidth = ICON_STROKE;
+  for (const path of params.icon.paths) ctx.stroke(new Path2D(path));
+  ctx.restore();
+}
+
 function renderAvatar(canvas, options) {
   const { params, seed = "seed", shape = "rounded", size = 720, fieldRes: requestedFieldRes } = options;
   const fieldRes = requestedFieldRes || (size <= 260 ? 112 : size <= 700 ? 288 : 512);
@@ -1054,6 +1071,7 @@ function renderAvatar(canvas, options) {
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(fieldCanvas, 0, 0, size, size);
   drawGrain(ctx, size, String(seed));
+  drawIcon(ctx, size, params);
   ctx.restore();
 }
 
@@ -1390,8 +1408,8 @@ function renderStage(fieldRes = PREVIEW_FIELD_RES) {
     size: PREVIEW_SIZE,
     fieldRes
   });
-  previewCanvas.setAttribute("aria-label", `${params.field.name} gradient avatar with seed ${seed}${tweaked ? " and manual tweaks" : ""}`);
-  captionEl.textContent = `${params.field.name} · “${seed}”${tweaked ? " · tweaked" : ""}`;
+  previewCanvas.setAttribute("aria-label", `${params.field.name} gradient avatar with ${params.icon.id} icon and seed ${seed}${tweaked ? " and manual tweaks" : ""}`);
+  captionEl.textContent = `${params.field.name} · ${params.icon.id} · “${seed}”${tweaked ? " · tweaked" : ""}`;
 }
 
 function updateShelfSelection() {
@@ -1435,7 +1453,7 @@ function renderShelf() {
     tile.type = "button";
     tile.className = "tile";
     tile.dataset.seed = seed;
-    tile.setAttribute("aria-label", `Load ${params.field.name} gradient avatar, seed ${seed}`);
+    tile.setAttribute("aria-label", `Load ${params.field.name} gradient avatar with ${params.icon.id} icon, seed ${seed}`);
 
     const art = document.createElement("span");
     art.className = "tile-art";

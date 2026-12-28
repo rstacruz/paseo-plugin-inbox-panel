@@ -16,7 +16,7 @@ Requires Paseo 0.16.2 or later. The plugin uses only libraries Paseo provides, s
 
 ## Avatars
 
-Each row shows a 32 px circular Mesh Foundry avatar to the left of the title, aligned with the title text. The avatar is seeded from the workspace id, so it stays the same across reloads and hosts; its field (Drift or Facet), one of 20 four-stop duotone palettes and flow follow Mesh Foundry. Title, recap and meta stay in the column to its right, and rows use the full width again when avatars are off.
+Each row shows a 32 px circular Mesh Foundry avatar to the left of the title, aligned with the title text. The avatar is seeded from the workspace id, so it stays the same across reloads and hosts; its field (Drift or Facet), one of 20 four-stop duotone palettes, the flow and one of a hand-picked pool of Lucide icons (arbitrary shapes and every chess piece) follow Mesh Foundry. The icon is drawn in the palette's darkest stop, a dark colour in a compatible hue. Title, recap and meta stay in the column to its right, and rows use the full width again when avatars are off.
 
 Avatars are drawn locally as inline SVGs (no images or network). Use **Show avatars** in the top-bar options menu to turn them on or off; off by default.
 
@@ -42,4 +42,4 @@ Regenerate the demo pages with `npm run demo`. Avatar seed math and palettes liv
 
 ## Credits
 
-Forked from [githubbzxs/paseo-plugin-inbox](https://github.com/githubbzxs/paseo-plugin-inbox), originally by [0xbpsyche](https://github.com/0xbpsyche). The inbox mode is modeled on t3code's inbox.
+Forked from [githubbzxs/paseo-plugin-inbox](https://github.com/githubbzxs/paseo-plugin-inbox), originally by [0xbpsyche](https://github.com/0xbpsyche). The inbox mode is modeled on t3code's inbox. Mesh Foundry icons come from [Lucide](https://lucide.dev) (ISC).

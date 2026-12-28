@@ -7,8 +7,9 @@ Standalone lab for the Mesh Foundry avatar look, adapted from artefact-lab (`pub
 Open `index.html` in a browser. The preview is sticky on wide screens; all controls sit beside it.
 
 - **Field and palette**: switch between Drift and Facet, and preview/select any of the 20 palettes. Changing the seed resets manual tweaks.
+- **Icon**: each seed also picks a Lucide icon — arbitrary shapes and every chess piece — drawn over the mesh in the palette's darkest stop, a dark colour in a compatible hue. Palette overrides recolour the icon; the seed picks its shape.
 - **Parameters**: every parameter fed by the seed is exposed — `angle`, `p1`, `p2`, `p3`, `f1`, `f2`, `amp`, `shift`, `sharp`, `ridgePhase`, `flip`, `focusX` and `focusY`. Drag a slider or toggle `flip`; a reset button appears on any parameter you changed, and **Reset to seed** clears them all.
-- **Outputs**: shape, PNG download and shelf tiles all use the current tweaks. The caption marks a tweaked preview, and the download filename gains `-tweaked`.
+- **Outputs**: shape, PNG download and shelf tiles all use the current tweaks and icon. The caption marks a tweaked preview, and the download filename gains `-tweaked`.
 
 ## Shared core
 
