@@ -68,8 +68,8 @@ async function main() {
   assert.ok(/\.row\.minimal \.row-top \{ padding-right: 6\.5px; \}/.test(renderer), "minimal title row keeps its inset");
   assert.ok(/\.row\.minimal \.row-bottom \{ padding-right: 31px; \}/.test(renderer), "minimal meta line keeps its menu inset");
   assert.ok(
-    /\.row-divider \{ height: 1px; background: var\(--border\); margin: 0 10px 0 16px; \}/.test(renderer),
-    "hairline divider geometry matches spec",
+    /\.row:not\(\.minimal\) \+ \.row \{ margin-top: 6px; \}/.test(renderer),
+    "active rows gain vertical spacing instead of dividers",
   );
   const single = renderPanel(fixture, {
     updateMode: "recap",
@@ -87,23 +87,11 @@ async function main() {
     /<div class="update-inline">[\s\S]*?Upgrade staging to Postgres 17[\s\S]*?<div class="update-meta">[\s\S]*?class="meta-line project"/.test(demo),
     "running rows use the inline subtitle with the shared footer",
   );
-  assert.ok(demo.includes('<div class="row-divider"></div>'), "active mode separates rows with hairline dividers");
-  const threeRowSpec = {
-    pinned: { shown: [], total: 0 },
-    inbox: { shown: ["rate-limit", "orders-migration", "login-test"], total: 3 },
-    working: { shown: [], total: 0 },
-    snoozed: { collapsed: true },
-    settled: { collapsed: true },
-  };
-  const activeRows = renderPanel(fixture, { ...threeRowSpec, updateMode: "recap" });
-  assert.equal((activeRows.match(/class="row-divider"/g) ?? []).length, 2, "dividers sit between rows only, not after the last row");
+  assert.ok(!demo.includes("row-divider"), "rows have no horizontal rules");
   const minimal = renderPanel(fixture, { updateMode: "none" });
   assert.ok(!minimal.includes('class="update-inline"'), "minimal mode hides running subtitles");
-  assert.ok(!minimal.includes("row-divider"), "minimal mode draws no dividers");
   assert.ok(minimal.includes('class="row-menu absolute"'), "minimal keeps the menu at the bottom right");
   assert.ok(minimal.includes('class="row-bottom'), "minimal rows use the compact metadata line");
-  const minimalRows = renderPanel(fixture, { ...threeRowSpec, updateMode: "none" });
-  assert.equal((minimalRows.match(/row-divider/g) ?? []).length, 0, "minimal rows never draw dividers");
   assert.ok(catalogue.includes('id="updates"'), "catalogue includes the update summary frame");
   assert.ok(!demo.includes("rstacruz"), "demo fixture uses generic project names");
   for (const label of [

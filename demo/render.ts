@@ -649,16 +649,12 @@ export function renderPanel(fx: Fixture, spec: PanelSpec, now = NOW) {
         items.push(`<div class="empty-inbox"><span class="empty-ic">${icon("CircleCheck", 16)}</span><span>Inbox zero</span></div>`);
       }
       const flagsById = secSpec.flags ?? {};
-      for (let index = 0; index < rows.length; index++) {
-        const row = rows[index]!;
+      for (const row of rows) {
         const flags = flagsById[row.ws.id] ?? {};
         const hostLabel = spec.hostLabels
           ? (fx.hosts.find((h) => h.serverId === row.ws.hostId)?.label ?? row.ws.hostId)
           : null;
         items.push(renderRow(fx, section, row, flags, hostLabel, now, updateMode));
-        if (updateMode !== "none" && index < rows.length - 1) {
-          items.push(`<div class="row-divider"></div>`);
-        }
       }
       if (section === "settled" && total > rows.length) {
         const label = `Show more (${total - rows.length} left)`;
@@ -748,6 +744,7 @@ const PANEL_CSS = `
   }
   .section-body {}
   .row { margin: 0 6px; }
+  .row:not(.minimal) + .row { margin-top: 6px; }
   .row-main { position: relative; min-height: 58px; border-radius: 8px; padding: 2px 0 6px; }
   .row-main.active { background: var(--active); }
   .row-main.hovered:not(.active) { background: var(--hover); }
@@ -798,7 +795,6 @@ const PANEL_CSS = `
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
   .update-muted { color: var(--muted); }
-  .row-divider { height: 1px; background: var(--border); margin: 0 10px 0 16px; }
   .pr-chip { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 2px 0 2px 8px; font-size: 12px; line-height: 16px; }
   .pr-chip .pr-check { display: inline-flex; align-items: center; flex: 0 0 auto; }
   .tone-success { color: var(--green); }

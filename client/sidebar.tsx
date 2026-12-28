@@ -51,6 +51,8 @@ const FONT = { title: 14, meta: 12, section: 13, chip: 12 };
 const BODY_TEXT_OPACITY = 0.82;
 /** Fixed height for the first line (title and status). */
 const LINE1_H = 28;
+/** Vertical gap between rows in non-Minimal modes. */
+const ROW_GAP = 6;
 /** GitHub's merged-PR purple (not the theme accent, which reads as gold in some themes). */
 const PR_MERGED = "#a371f7";
 const CHIP_H = 30;
@@ -403,7 +405,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
                     colors={colors}
                     hostLabel={showHost ? (hostLabels.get(ref.hostId) ?? ref.hostId) : null}
                     updateMode={updateMode}
-                    divider={index < shown.length - 1}
+                    spaced={updateMode !== "none" && index > 0}
                     openMenu={openMenu}
                     menuOpen={menu?.rowId === ref.id}
                   />
@@ -907,7 +909,7 @@ function Row({
   colors,
   hostLabel,
   updateMode,
-  divider,
+  spaced,
   openMenu,
   menuOpen,
 }: {
@@ -921,8 +923,8 @@ function Row({
   /** Host name under the project; null unless in All hosts mode. */
   hostLabel: string | null;
   updateMode: UpdateMode;
-  /** Whether a hairline divider follows this row in its section. */
-  divider: boolean;
+  /** Whether an extra vertical gap separates this row from the one above. */
+  spaced: boolean;
   openMenu: (clientX: number, clientY: number, content: MenuContent, rowId?: string) => void;
   /** This row's menu is open, so keep its three-dot visible. */
   menuOpen: boolean;
@@ -1105,6 +1107,7 @@ function Row({
   return (
     <Animated.View
       style={{
+        marginTop: spaced ? ROW_GAP : 0,
         height: leaving && height != null ? leave.interpolate({ inputRange: [0, 1], outputRange: [0, height] }) : undefined,
         overflow: leaving ? "hidden" : "visible",
       }}
@@ -1203,7 +1206,6 @@ function Row({
             onPick={(until) => exit("snooze", until)}
           />
         ) : null}
-        {divider && updateMode !== "none" ? <View style={{ height: 1, marginLeft: 10, marginRight: 4, backgroundColor: theme.colors.border }} /> : null}
       </Animated.View>
     </Animated.View>
   );

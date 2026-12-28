@@ -63,6 +63,7 @@
   }
   .section-body {}
   .row { margin: 0 6px; }
+  .row:not(.minimal) + .row { margin-top: 6px; }
   .row-main { position: relative; min-height: 58px; border-radius: 8px; padding: 2px 0 6px; }
   .row-main.active { background: var(--active); }
   .row-main.hovered:not(.active) { background: var(--hover); }
@@ -113,7 +114,6 @@
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
   .update-muted { color: var(--muted); }
-  .row-divider { height: 1px; background: var(--border); margin: 0 10px 0 16px; }
   .pr-chip { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 2px 0 2px 8px; font-size: 12px; line-height: 16px; }
   .pr-chip .pr-check { display: inline-flex; align-items: center; flex: 0 0 auto; }
   .tone-success { color: var(--green); }
@@ -231,7 +231,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row">
       <div class="row-main">
         <div class="row-top">
@@ -252,7 +251,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row">
       <div class="row-main">
         <div class="row-top">
@@ -273,7 +271,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row">
       <div class="row-main">
         <div class="row-top">
@@ -291,7 +288,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row recede">
       <div class="row-main">
         <div class="row-top">
@@ -338,7 +334,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row recede working">
       <div class="row-main">
         <div class="row-top">
@@ -417,7 +412,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row">
       <div class="row-main">
         <div class="row-top">
@@ -438,7 +432,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row">
       <div class="row-main">
         <div class="row-top">
@@ -459,7 +452,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row">
       <div class="row-main">
         <div class="row-top">
@@ -503,7 +495,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row recede working">
       <div class="row-main">
         <div class="row-top">
@@ -582,7 +573,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row">
       <div class="row-main">
         <div class="row-top">
@@ -603,7 +593,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row">
       <div class="row-main">
         <div class="row-top">
@@ -650,7 +639,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row recede working">
       <div class="row-main">
         <div class="row-top">
@@ -729,7 +717,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row">
       <div class="row-main">
         <div class="row-top">
@@ -750,7 +737,6 @@
       </div>
       <div class="snooze-chips"><button class="chip" type="button" aria-label="Snooze: In 1 hour"><span>In 1 hour</span><span class="when">Thu 00:00</span></button><button class="chip" type="button" aria-label="Snooze: In 3 hours"><span>In 3 hours</span><span class="when">Thu 02:00</span></button><button class="chip" type="button" aria-label="Snooze: Tomorrow"><span>Tomorrow</span><span class="when">09:00</span></button><button class="chip" type="button" aria-label="Snooze: Next week"><span>Next week</span><span class="when">Mon 09:00</span></button><button class="chip wide" type="button" aria-label="Snooze: Custom"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg><span>Custom</span></button></div>
     </div>
-<div class="row-divider"></div>
 <div class="row dim">
       <div class="row-main">
         <div class="row-top">
@@ -771,7 +757,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row dim">
       <div class="row-main">
         <div class="row-top">
@@ -789,7 +774,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row recede dim">
       <div class="row-main">
         <div class="row-top">
@@ -837,7 +821,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row recede">
       <div class="row-main">
         <div class="row-top">
@@ -914,7 +897,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row recede">
       <div class="row-main">
         <div class="row-top">
@@ -932,7 +914,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row recede">
       <div class="row-main">
         <div class="row-top">
@@ -950,7 +931,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row recede">
       <div class="row-main">
         <div class="row-top">
@@ -968,7 +948,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row recede">
       <div class="row-main">
         <div class="row-top">
@@ -986,7 +965,6 @@
       </div>
       
     </div>
-<div class="row-divider"></div>
 <div class="row recede">
       <div class="row-main">
         <div class="row-top">
