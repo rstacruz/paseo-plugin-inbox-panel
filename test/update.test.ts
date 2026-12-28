@@ -7,14 +7,19 @@ import {
   RECAP_MAX_CHARS,
   SUMMARY_SOURCE_MAX_CHARS,
   buildSummaryPrompt,
+  clearPendingUpdate,
   clipText,
   extractLastAssistantMessage,
   firstParagraph,
+  normalizePersistedState,
+  normalizePersistedUpdate,
   parseSummaryResponse,
+  resolveCompletedTurn,
   resolveUpdateDisplay,
   showsUpdatePanel,
   updateModeOf,
 } from "../shared/update";
+import { onTurnStart } from "../shared/inbox";
 import {
   automaticCandidates,
   candidateConfigSchema,
@@ -216,18 +221,134 @@ import {
     { provider: "loading", status: "loading", enabled: true, models: [{ id: "minimax-m3" }] },
     { provider: "omp", status: "ready", enabled: true, models: [{ id: "nemotron-3-super" }] },
   ]);
-  assert.deepEqual(automaticCandidates(entries), [
+  const defaults = [
     { provider: "claude", model: "claude-haiku-4.5" },
     { provider: "codex", model: "gpt-5.4-mini", thinkingOptionId: "low" },
     { provider: "omp", model: "nemotron-3-super" },
+  ];
+  assert.deepEqual(automaticCandidates(entries), defaults);
+
+  const sourceEntries = providerSnapshotEntriesSchema.parse([
+    ...entries,
+    {
+      provider: "source",
+      status: "ready",
+      enabled: true,
+      models: [{ id: "source-small" }, { id: "source-default", isDefault: true }],
+    },
+    {
+      provider: "source-first",
+      status: "ready",
+      enabled: true,
+      models: [{ id: "first-model" }, { id: "second-model" }],
+    },
   ]);
-  assert.deepEqual(resolveModelCandidates(manual, entries), metadataGenerationCandidates(manual));
-  assert.deepEqual(resolveModelCandidates(undefined, entries), automaticCandidates(entries));
+  assert.deepEqual(automaticCandidates(sourceEntries, "source"), [
+    ...defaults,
+    { provider: "source", model: "source-default" },
+  ]);
+  assert.deepEqual(automaticCandidates(sourceEntries, "source-first"), [
+    ...defaults,
+    { provider: "source-first", model: "first-model" },
+  ]);
+  assert.deepEqual(automaticCandidates(sourceEntries, "omp"), defaults);
+  assert.deepEqual(automaticCandidates(sourceEntries, "missing"), defaults);
+  assert.deepEqual(automaticCandidates(sourceEntries, "disabled"), defaults);
+
+  const filterSnapshot = providerSnapshotEntriesSchema.parse([
+    {
+      provider: "claude",
+      status: "ready",
+      enabled: true,
+      models: [{ id: "claude-haiku-4.5", aliases: ["haiku"] }],
+    },
+    { provider: "omp", status: "ready", enabled: true, models: [{ id: "nemotron-3-super" }] },
+    { provider: "codex", status: "ready", enabled: true, models: [{ id: "gpt-5.4-mini", isSelectable: false }] },
+    { provider: "off", status: "ready", enabled: false, models: [{ id: "haiku" }] },
+    { provider: "loading", status: "loading", enabled: true, models: [{ id: "haiku" }] },
+  ]);
+  const mixedManual = candidateConfigSchema.parse({
+    metadataGeneration: {
+      providers: [
+        { provider: "omp", model: "opencode-go/iceman-contributor-free" },
+        { provider: "claude", model: "haiku" },
+        { provider: "codex", model: "gpt-5.4-mini" },
+        { provider: "off", model: "haiku" },
+        { provider: "loading", model: "haiku" },
+        { provider: "omp", model: "nemotron-3-super" },
+        { provider: "claude" },
+      ],
+    },
+  });
+  assert.deepEqual(resolveModelCandidates(mixedManual, filterSnapshot), [
+    { provider: "claude", model: "haiku" },
+    { provider: "omp", model: "nemotron-3-super" },
+    { provider: "claude" },
+  ]);
+  assert.deepEqual(resolveModelCandidates(mixedManual, undefined), metadataGenerationCandidates(mixedManual));
+  assert.deepEqual(resolveModelCandidates(undefined, filterSnapshot), [
+    { provider: "claude", model: "claude-haiku-4.5" },
+    { provider: "omp", model: "nemotron-3-super" },
+  ]);
+  assert.deepEqual(resolveModelCandidates(undefined, sourceEntries, "source"), automaticCandidates(sourceEntries, "source"));
+  assert.deepEqual(resolveModelCandidates(manual, entries), []);
   assert.deepEqual(
     resolveModelCandidates(candidateConfigSchema.parse({ metadataGeneration: { providers: [] } }), entries),
     automaticCandidates(entries),
   );
   assert.deepEqual(automaticCandidates(providerSnapshotEntriesSchema.parse([])), []);
+}
+
+// 8. Canceled/superseded turns clear pending updates; completed turns guard stale writes and empty summaries.
+{
+  const pendingEntry = {
+    unreadAt: 10,
+    update: { turnId: "t1", status: "pending" as const, fallback: "Working on it", nextSteps: ["stale"], generatedAt: 1 },
+  };
+  assert.equal(clearPendingUpdate(pendingEntry).update, undefined);
+  const aiEntry = {
+    ...pendingEntry,
+    update: { ...pendingEntry.update, status: "ai" as const, recap: "Done" },
+  };
+  assert.equal(clearPendingUpdate(aiEntry), aiEntry);
+  const started = onTurnStart(pendingEntry);
+  assert.equal(started.update, undefined);
+  const startedSettled = onTurnStart({ settledAt: 5, update: aiEntry.update });
+  assert.equal(startedSettled.settledAt, undefined);
+  assert.equal(startedSettled.update, aiEntry.update);
+
+  assert.deepEqual(resolveCompletedTurn("t1", "t2", "assistant text"), { action: "attention" });
+  assert.deepEqual(resolveCompletedTurn("t1", "t1", "assistant text"), { action: "summarize", text: "assistant text" });
+  assert.deepEqual(resolveCompletedTurn("t1", "t1", undefined), { action: "clear" });
+  assert.deepEqual(resolveCompletedTurn(null, "t1", "assistant text"), { action: "clear" });
+}
+
+// 9. Persisted pending updates normalize to fallback (or drop when empty) on load.
+{
+  const normalized = normalizePersistedState({
+    a: {
+      update: { turnId: "t1", status: "pending", fallback: "Fallback", nextSteps: ["old"], generatedAt: 1 },
+    },
+    b: { update: { turnId: "t2", status: "pending", nextSteps: [], generatedAt: 1 } },
+    c: { unreadAt: 4, update: { turnId: "t3", status: "ai", recap: "Done", nextSteps: [], generatedAt: 1 } },
+  });
+  assert.equal(normalized.changed, true);
+  assert.deepEqual(normalized.state.a?.update, {
+    turnId: "t1",
+    status: "fallback",
+    fallback: "Fallback",
+    nextSteps: [],
+    generatedAt: 1,
+  });
+  assert.equal("b" in normalized.state, false);
+  assert.equal(normalized.state.c?.update?.status, "ai");
+  assert.equal(
+    normalizePersistedUpdate({ turnId: "t4", status: "pending", nextSteps: [], generatedAt: 1 }),
+    undefined,
+  );
+  const clean = normalizePersistedState({ c: normalized.state.c! });
+  assert.equal(clean.changed, false);
+  assert.equal(clean.state.c?.update?.status, "ai");
 }
 
 console.log("All update summary tests passed");

@@ -648,8 +648,8 @@ const PANEL_CSS = `
   }
   .top-bar { height: 38px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 4px 10px 0; }
   .top-host {
-    display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px;
-    border: 0; border-radius: 6px; background: transparent; color: var(--fg);
+    display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px;
+    border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--fg);
     font-family: inherit; font-size: 13px; font-weight: 500; line-height: 1; cursor: pointer;
   }
   .top-host svg { color: var(--muted); }

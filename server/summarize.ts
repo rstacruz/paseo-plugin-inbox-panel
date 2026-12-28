@@ -34,6 +34,8 @@ const providerModelSchema = z.object({
   id: z.string().trim().min(1),
   label: z.string().optional(),
   aliases: z.array(z.string()).optional(),
+  isDefault: z.boolean().optional(),
+  isSelectable: z.boolean().optional(),
 });
 const providerSnapshotEntrySchema = z.object({
   provider: z.string().trim().min(1),
@@ -50,9 +52,16 @@ export interface SummaryCandidate {
   thinkingOptionId?: string;
 }
 
+interface AvailableModel {
+  id: string;
+  aliases: string[];
+  label: string;
+  isDefault: boolean;
+}
+
 interface AvailableProvider {
   provider: string;
-  models: { id: string; aliases: string[]; label: string }[];
+  models: AvailableModel[];
 }
 
 interface WaitOutcome {
@@ -91,15 +100,51 @@ export function metadataGenerationCandidates(config: CandidateConfig | undefined
   return out;
 }
 
-/** Automatic metadata model candidates matched from enabled, ready providers in the snapshot. */
-export function automaticCandidates(entries: readonly ProviderSnapshotEntry[] | null | undefined) {
+function selectableModels(entry: ProviderSnapshotEntry) {
+  if (entry.enabled === false || entry.status !== "ready" || !entry.models?.length) return [];
+  return entry.models.flatMap((model) =>
+    model.isSelectable === false
+      ? []
+      : [
+          {
+            id: model.id,
+            aliases: model.aliases ?? [],
+            label: model.label ?? "",
+            isDefault: model.isDefault === true,
+          },
+        ],
+  );
+}
+
+function matchesConfiguredModel(models: readonly AvailableModel[], requested: string) {
+  const needle = requested.toLowerCase();
+  return models.some(
+    (model) => model.id.toLowerCase() === needle || model.aliases.some((alias) => alias.toLowerCase() === needle),
+  );
+}
+
+function filterManualCandidates(
+  candidates: readonly SummaryCandidate[],
+  entries: readonly ProviderSnapshotEntry[],
+) {
+  return candidates.filter((candidate) => {
+    const provider = entries.find((entry) => entry.provider.toLowerCase() === candidate.provider.toLowerCase());
+    if (!provider) return false;
+    if (provider.enabled === false || provider.status !== "ready") return false;
+    if (!candidate.model) return true;
+    return matchesConfiguredModel(selectableModels(provider), candidate.model);
+  });
+}
+
+/** Automatic metadata model candidates: Paseo defaults first, then the source agent's provider default/available model. */
+export function automaticCandidates(
+  entries: readonly ProviderSnapshotEntry[] | null | undefined,
+  sourceProvider?: string | null,
+) {
   if (!entries?.length) return [];
   const available: AvailableProvider[] = [];
   for (const entry of entries) {
-    if (entry.enabled === false || entry.status !== "ready" || !entry.models?.length) continue;
-    const models = entry.models.flatMap((model) => [
-      { id: model.id, aliases: model.aliases ?? [], label: model.label ?? "" },
-    ]);
+    const models = selectableModels(entry);
     if (models.length) available.push({ provider: entry.provider, models });
   }
   const out: SummaryCandidate[] = [];
@@ -122,19 +167,40 @@ export function automaticCandidates(entries: readonly ProviderSnapshotEntry[] | 
       break;
     }
   }
+  if (sourceProvider) {
+    const source = available.find(
+      (provider) => provider.provider.toLowerCase() === sourceProvider.toLowerCase(),
+    );
+    const model = source ? (source.models.find((candidate) => candidate.isDefault) ?? source.models[0]) : undefined;
+    if (
+      source &&
+      model &&
+      !out.some(
+        (candidate) =>
+          candidate.provider.toLowerCase() === source.provider.toLowerCase() &&
+          candidate.model?.toLowerCase() === model.id.toLowerCase(),
+      )
+    ) {
+      out.push({ provider: source.provider, model: model.id });
+    }
+  }
   return out;
 }
 
-/** Configured providers win as manual candidates; an empty list falls back to the automatic substring matches. */
+/** Manual config candidates are tried first when available; an empty list uses defaults then the source provider. */
 export function resolveModelCandidates(
   config: CandidateConfig | undefined,
   snapshotEntries: readonly ProviderSnapshotEntry[] | null | undefined,
+  sourceProvider?: string | null,
 ) {
   const manual = metadataGenerationCandidates(config);
-  return manual.length ? manual : automaticCandidates(snapshotEntries);
+  if (manual.length) {
+    return snapshotEntries ? filterManualCandidates(manual, snapshotEntries) : manual;
+  }
+  return automaticCandidates(snapshotEntries, sourceProvider);
 }
 
-async function candidateList(paseo: Paseo, cwd: string) {
+async function candidateList(paseo: Paseo, cwd: string, sourceProvider?: string | null) {
   let config: CandidateConfig | undefined;
   try {
     const parsed = candidateConfigSchema.safeParse((await paseo.config.get()).config);
@@ -142,15 +208,15 @@ async function candidateList(paseo: Paseo, cwd: string) {
   } catch {
     config = undefined;
   }
-  const manual = metadataGenerationCandidates(config);
-  if (manual.length) return manual;
+  let entries: ProviderSnapshotEntry[] | undefined;
   try {
     const snapshot = await paseo.providers.snapshot({ cwd });
     const parsed = providerSnapshotEntriesSchema.safeParse(snapshot.entries);
-    return automaticCandidates(parsed.success ? parsed.data : []);
+    if (parsed.success) entries = parsed.data;
   } catch {
-    return [];
+    entries = undefined;
   }
+  return resolveModelCandidates(config, entries, sourceProvider);
 }
 
 async function waitFor<T>(promise: Promise<T>, signal?: AbortSignal) {
@@ -182,6 +248,7 @@ export interface SummaryRunOptions {
   paseo: Paseo;
   cwd: string;
   text: string;
+  sourceProvider?: string | null;
   signal?: AbortSignal;
   timeoutMs?: number;
 }
@@ -190,7 +257,7 @@ export interface SummaryRunOptions {
 export async function runSummary(options: SummaryRunOptions) {
   const { paseo, cwd, text, signal } = options;
   const deadline = Date.now() + (options.timeoutMs ?? SUMMARY_TIMEOUT_MS);
-  const candidates = await candidateList(paseo, cwd);
+  const candidates = await candidateList(paseo, cwd, options.sourceProvider);
   if (!candidates.length) return undefined;
   const prompt = buildSummaryPrompt(text);
   for (const candidate of candidates) {
@@ -235,6 +302,7 @@ export interface SummaryJob {
   workspaceId: string;
   turnId: string;
   cwd: string;
+  sourceProvider?: string | null;
   text: string;
   onResult: (response: SummaryResponse | undefined, model: string | undefined) => void;
 }
@@ -292,6 +360,7 @@ export class SummaryCoordinator {
         paseo: job.paseo,
         cwd: job.cwd,
         text: job.text,
+        sourceProvider: job.sourceProvider,
         signal: controller.signal,
         timeoutMs: this.timeoutMs,
       });

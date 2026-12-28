@@ -1,6 +1,6 @@
 // Pure update-summary logic: fallback extraction, model response validation, prompt and display rules.
 import { z } from "zod";
-import type { InboxUpdate, Prefs, UpdateMode } from "./contract";
+import type { InboxEntry, InboxStateMap, InboxUpdate, Prefs, UpdateMode } from "./contract";
 import type { Section } from "./inbox";
 
 export const FALLBACK_MAX_CHARS = 100;
@@ -278,4 +278,58 @@ export function showsUpdatePanel(section: Section, mode: UpdateMode) {
 export function updateModeOf(prefs: Pick<Prefs, "updateMode"> | undefined) {
   const mode = prefs?.updateMode;
   return mode ?? "none";
+}
+
+/** Remove a pending update regardless of turn id, so a canceled or overridden turn cannot leave a spinner. */
+export function clearPendingUpdate(entry: InboxEntry) {
+  return entry.update?.status === "pending" ? { ...entry, update: undefined } : entry;
+}
+
+export type CompletedTurnDecision =
+  | { action: "attention" }
+  | { action: "clear" }
+  | { action: "summarize"; text: string };
+
+/**
+ * Decide what a completed turn's update write should do once its timeline is available.
+ * A newer turn supersedes the read (keep its update); empty assistant text clears stale feedback.
+ */
+export function resolveCompletedTurn(
+  turnId: string | null | undefined,
+  latestTurnId: string | null | undefined,
+  text: string | null | undefined,
+): CompletedTurnDecision {
+  if (turnId == null) return { action: "clear" };
+  if (latestTurnId !== turnId) return { action: "attention" };
+  if (!text) return { action: "clear" };
+  return { action: "summarize", text };
+}
+
+/** Turn a persisted pending update into fallback, or drop it when there is no fallback to show. */
+export function normalizePersistedUpdate(update: InboxUpdate) {
+  if (update.status !== "pending") return update;
+  if (!update.fallback) return undefined;
+  return { ...update, status: "fallback" as const, nextSteps: [] };
+}
+
+/** Normalize a loaded state map so restarts never leave a forever spinner. */
+export function normalizePersistedState(entries: InboxStateMap) {
+  const state: InboxStateMap = {};
+  let changed = false;
+  for (const [id, entry] of Object.entries(entries)) {
+    if (entry.update?.status !== "pending") {
+      state[id] = entry;
+      continue;
+    }
+    changed = true;
+    const update = normalizePersistedUpdate(entry.update);
+    if (update) {
+      state[id] = { ...entry, update };
+      continue;
+    }
+    const next = { ...entry };
+    delete next.update;
+    if (Object.keys(next).length) state[id] = next;
+  }
+  return { state, changed };
 }

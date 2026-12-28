@@ -442,6 +442,12 @@ interface HostOption {
   status: string;
 }
 
+function optionsIconColor(theme: PluginTheme, updateMode: UpdateMode, active: boolean) {
+  if (updateMode !== "none") return theme.colors.accent;
+  if (active) return theme.colors.foreground;
+  return theme.colors.foregroundMuted;
+}
+
 /** Fixed top bar: the host dropdown on the left (only with multiple hosts) and the borderless display-options button on the right. */
 function TopBar({
   theme,
@@ -469,12 +475,7 @@ function TopBar({
   const selectedHost = activeHost != null ? hosts.find((host) => host.serverId === activeHost) : undefined;
   const activeLabel = selectedHost?.label ?? "All hosts";
   const online = selectedHost?.status === "online";
-  const iconColor =
-    updateMode !== "none"
-      ? theme.colors.accent
-      : optionsHover || displayOpen
-        ? theme.colors.foreground
-        : theme.colors.foregroundMuted;
+  const iconColor = optionsIconColor(theme, updateMode, optionsHover || displayOpen);
   return (
     <View
       style={{
@@ -499,8 +500,10 @@ function TopBar({
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 6,
-                paddingHorizontal: 6,
-                borderRadius: 6,
+                paddingHorizontal: 9,
+                borderRadius: 8,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
                 backgroundColor: hostHover || hostOpen ? colors.hover : "transparent",
               },
               webTransition,

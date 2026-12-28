@@ -1,9 +1,9 @@
 // Inbox Panel server: listens in the daemon for turn finished / waiting for approval / started running, keeps inbox state and pushes it to every client.
 // Inbox state lives in the plugin's own file; pin/unpin mirror Paseo's workspace pin and the "purge" action archives workspaces in Paseo.
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { actionRpc, stateSubscription, type InboxEntry, type InboxOp, type InboxUpdate } from "./shared/contract";
+import { actionRpc, stateSubscription, type InboxOp, type InboxUpdate } from "./shared/contract";
 import { applyOp, onAttention, onSnoozeTick, onTurnStart } from "./shared/inbox";
-import { clipText, extractLastAssistantMessage, firstParagraph } from "./shared/update";
+import { clearPendingUpdate, clipText, extractLastAssistantMessage, firstParagraph, resolveCompletedTurn } from "./shared/update";
 import { InboxStore } from "./server/store";
 import { SummaryCoordinator } from "./server/summarize";
 
@@ -40,13 +40,7 @@ export default function contribute(server: PluginServerContext) {
       if (turnId != null) latestTurn.set(id, turnId);
       if (outcome.kind === "canceled") {
         // Interrupted by you: not marked unread; a queued settle still lands, otherwise it returns to the inbox.
-        store.update([id], (e) => {
-          const next: InboxEntry = { ...e, returnedAt: now };
-          if (next.update?.status === "pending" && (turnId == null || next.update.turnId === turnId)) {
-            next.update = undefined;
-          }
-          return next;
-        });
+        store.update([id], (e) => clearPendingUpdate({ ...e, returnedAt: now }));
         return;
       }
       if (outcome.kind === "failed") {
@@ -79,25 +73,35 @@ export default function contribute(server: PluginServerContext) {
           );
         }
       }
-      if (turnId == null || !text) {
+      const decision = resolveCompletedTurn(turnId, latestTurn.get(id), text);
+      if (decision.action === "attention") {
         store.update([id], (e) => onAttention(e, "finished", now));
         return;
       }
+      if (decision.action === "clear") {
+        store.update([id], (e) => {
+          const attended = onAttention(e, "finished", now);
+          return attended.update ? { ...attended, update: undefined } : attended;
+        });
+        return;
+      }
+      const message = decision.text;
       const pending: InboxUpdate = {
-        turnId,
+        turnId: turnId!,
         status: "pending",
         nextSteps: [],
         generatedAt: now,
       };
-      const fallback = firstParagraph(text);
+      const fallback = firstParagraph(message);
       if (fallback) pending.fallback = fallback;
       store.update([id], (e) => ({ ...onAttention(e, "finished", now), update: pending }));
       summaries.enqueue({
         paseo: ctx.paseo,
         workspaceId: id,
-        turnId,
+        turnId: turnId!,
         cwd: agent.cwd,
-        text,
+        sourceProvider: agent.provider,
+        text: message,
         onResult: (response, model) => {
           if (latestTurn.get(id) !== turnId) return;
           store.update([id], (e) => {
@@ -138,7 +142,10 @@ export default function contribute(server: PluginServerContext) {
       const id = workspaceOf(agent);
       if (!id) return;
       if (turnId != null) latestTurn.set(id, turnId);
-      store.update([id], (e) => (e.settledAt == null ? null : onTurnStart(e)));
+      store.update([id], (e) => {
+        const next = onTurnStart(e);
+        return next === e ? null : next;
+      });
     }),
   );
 
