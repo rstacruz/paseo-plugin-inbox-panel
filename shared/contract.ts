@@ -65,6 +65,8 @@ export const prefsSchema = z.object({
   /** Defaulted so a fresh device reads as ready prefs and can persist its first selection. */
   hostId: z.string().nullable().default(null),
   updateMode: updateModeSchema.optional(),
+  /** Show the 32 px Mesh Foundry avatar beside each row title. */
+  showAvatars: z.boolean().default(true),
 });
 export type Prefs = z.infer<typeof prefsSchema>;
 export const prefsSettings = defineSettings({ id: "preferences", scope: "device", version: 1, schema: prefsSchema });

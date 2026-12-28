@@ -98,6 +98,12 @@ async function main() {
   assert.ok(!minimal.includes('class="update-inline"'), "minimal mode hides running subtitles");
   assert.ok(minimal.includes('class="row-menu absolute"'), "minimal keeps the menu at the bottom right");
   assert.ok(minimal.includes('class="row-bottom'), "minimal rows use the compact metadata line");
+  assert.ok(demo.includes('class="row-avatar"'), "rows show a 32 px avatar by default");
+  assert.ok(demo.includes('class="avatar-defs"'), "the page shares avatar symbols once");
+  assert.ok(demo.includes('<use href="#avatar-rate-limit"/>'), "row avatars reference the workspace seed symbol");
+  assert.ok(demo.indexOf('class="row-avatar"') < demo.indexOf('class="row-content"'), "the avatar sits left of the row content");
+  const noAvatars = renderPanel(fixture, { updateMode: "recap", showAvatars: false });
+  assert.ok(!noAvatars.includes("row-avatar") && noAvatars.includes('class="row-layout"'), "showAvatars false omits the avatar column");
   assert.ok(catalogue.includes('id="updates"'), "catalogue includes the update summary frame");
   assert.ok(!demo.includes("rstacruz"), "demo fixture uses generic project names");
   for (const label of [
@@ -110,6 +116,7 @@ async function main() {
     "Minimal",
     "Show message",
     "Show recap",
+    "Show avatars",
     "Message shows the first paragraph; recap uses the small model and adds next steps when available.",
   ]) {
     assert.ok(sidebar.includes(label), `sidebar source is missing update label or icon: ${label}`);
