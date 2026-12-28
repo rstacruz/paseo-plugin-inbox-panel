@@ -62,6 +62,14 @@ const PALETTES: readonly Palette[] = [
   { name: "Burgundy & Slate", stops: ["#442a3a", "#a84658", "#5478a8", "#c8d2df"] },
   { name: "Ultraviolet & Pink", stops: ["#2d2c4e", "#6a57c8", "#c87aa8", "#ecd0dc"] },
   { name: "Plum & Sakura", stops: ["#463442", "#a85c7b", "#e59da9", "#f3d3c6"] },
+  { name: "Bright Red & Coral", stops: ["#4d161d", "#e0343f", "#ff7a59", "#ffd0bd"] },
+  { name: "Bright Orange & Amber", stops: ["#52260e", "#e86614", "#ff9e3d", "#ffe0a6"] },
+  { name: "Charcoal & Ice", stops: ["#181b1f", "#3f4a54", "#8fb4c7", "#dceaf0"] },
+  { name: "Electric Blue & Cyan", stops: ["#11294a", "#1f6ee0", "#2ec4e6", "#c9f2fa"] },
+  { name: "Emerald & Lime", stops: ["#113a2c", "#1c9a5f", "#7ed957", "#d9f5b0"] },
+  { name: "Hot Pink & Peach", stops: ["#4b1438", "#e0368f", "#ff8b6b", "#ffd2ba"] },
+  { name: "Sunflower & Terracotta", stops: ["#4d3310", "#e0a316", "#d96834", "#f7d7a3"] },
+  { name: "Cobalt & Violet", stops: ["#1c2750", "#3d63d9", "#a478e8", "#e3d4f7"] },
 ].map((palette) => ({ ...palette, rgb: palette.stops.map(hexToRgb) }));
 
 function hexToRgb(hex: string): Rgb {
