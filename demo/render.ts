@@ -713,7 +713,7 @@ const PANEL_CSS = `
   }
   .row-main.hovered .row-menu, .row-main.menu-open .row-menu { color: var(--fg); }
   .update-panel {
-    margin: 5px 10px 0; padding: 6px 8px 7px; border: 1px solid var(--border);
+    margin: 5px 10px 6px; padding: 6px 8px 7px; border: 1px solid var(--border);
     border-radius: 8px; background: #18181e;
   }
   .row.recede .update-panel { opacity: .66; }

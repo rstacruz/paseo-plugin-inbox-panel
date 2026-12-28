@@ -11,17 +11,32 @@ export const NEXT_STEPS_MAX = 3;
 export const SUMMARY_SOURCE_MAX_CHARS = 6_000;
 export const SUMMARY_TIMEOUT_MS = 25_000;
 
-const summaryStepSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(NEXT_STEP_MAX_CHARS)
-  .refine((value) => value.split(/\s+/).filter(Boolean).length <= NEXT_STEP_MAX_WORDS, {
-    message: `next steps must be ${NEXT_STEP_MAX_WORDS} words or fewer`,
-  });
+const EMOJI_PATTERN =
+  /(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|\uFE0F|\uFE0E)?(?:\u200D\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|\uFE0F|\uFE0E)?)*|[0-9#*]\uFE0F?\u20E3)/gu;
+
+function stripEmojis(input: string) {
+  return input
+    .replace(EMOJI_PATTERN, "")
+    .replace(/[\uFE0E\uFE0F\u200D]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const cleanSummaryText = z.string().transform(stripEmojis);
+
+const summaryStepSchema = cleanSummaryText.pipe(
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(NEXT_STEP_MAX_CHARS)
+    .refine((value) => value.split(/\s+/).filter(Boolean).length <= NEXT_STEP_MAX_WORDS, {
+      message: `next steps must be ${NEXT_STEP_MAX_WORDS} words or fewer`,
+    }),
+);
 
 export const summaryResponseSchema = z.object({
-  recap: z.string().trim().min(1).max(RECAP_MAX_CHARS),
+  recap: cleanSummaryText.pipe(z.string().trim().min(1).max(RECAP_MAX_CHARS)),
   nextSteps: z.array(summaryStepSchema).max(NEXT_STEPS_MAX).default([]),
 });
 export type SummaryResponse = z.infer<typeof summaryResponseSchema>;
@@ -87,7 +102,7 @@ function stripInlineMarkdown(input: string) {
   s = s.replace(/(^|[^\w])_([^_\n]+)_(?=[^\w]|$)/g, "$1$2");
   s = s.replace(/<[^>]+>/g, "");
   s = s.replace(/\\([\\`*_{}[\]()#+\-.!|>~])/g, "$1");
-  return s.replace(/\s+/g, " ").trim();
+  return stripEmojis(s);
 }
 
 /**
@@ -231,7 +246,7 @@ Return JSON only matching schema {"recap": string, "nextSteps": string[]}.
 
 - recap: one plain-text sentence (100 characters max, past tense) saying what the update actually is: what changed, what was found, or what decision is needed.
 - nextSteps: 0-3 short imperative items (6 words max each) the user may want to do next, only if the message states or clearly implies them. [] if none.
-- No markdown, no bullet characters, no quotes around the values.
+- No markdown, no bullet characters, no quotes or emojis around the values.
 - Do not invent facts, tests, files, or decisions not present in the source.
 
 <assistant_message>
@@ -249,10 +264,10 @@ export interface UpdateDisplay {
 /** Resolve what a row's update panel should show for a display mode. */
 export function resolveUpdateDisplay(update: InboxUpdate | undefined | null, mode: UpdateMode) {
   if (mode === "none" || !update) return null;
-  const fallback = update.fallback?.trim() || "";
-  const recap = update.recap?.trim() || "";
+  const fallback = stripEmojis(update.fallback ?? "");
+  const recap = stripEmojis(update.recap ?? "");
   const steps = (update.nextSteps ?? []).flatMap((step) => {
-    const trimmed = step.trim();
+    const trimmed = stripEmojis(step);
     return trimmed ? [trimmed] : [];
   });
 

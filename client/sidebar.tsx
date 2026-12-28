@@ -1180,6 +1180,7 @@ function UpdatePanel({ theme, faded, display }: { theme: PluginTheme; faded: boo
       style={{
         marginTop: 5,
         marginHorizontal: 10,
+        marginBottom: 6,
         paddingTop: 6,
         paddingHorizontal: 8,
         paddingBottom: 7,

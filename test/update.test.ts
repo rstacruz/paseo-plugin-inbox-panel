@@ -52,6 +52,9 @@ import {
   assert.equal(firstParagraph("```\ncode only\n```"), undefined);
   assert.equal(firstParagraph("| a | b |\n| - | - |"), undefined);
   assert.equal(firstParagraph("# Done\n\n"), "Done");
+  assert.equal(firstParagraph("✅ Done — shipped the fix."), "Done — shipped the fix.");
+  assert.equal(firstParagraph("🚀 Launch ready ⚠️ now."), "Launch ready now.");
+  assert.equal(firstParagraph("👨‍👩‍👧‍👦 Family update"), "Family update");
 }
 
 // 2. Clipping: 100-character cap including the ellipsis, at a word boundary.
@@ -95,6 +98,16 @@ import {
   assert.equal(parseSummaryResponse(JSON.stringify({ recap: "ok", nextSteps: ["a".repeat(73)] })), undefined);
   const withoutSteps = parseSummaryResponse(JSON.stringify({ recap: "Only a recap." }));
   assert.deepEqual(withoutSteps, { recap: "Only a recap.", nextSteps: [] });
+  assert.deepEqual(
+    parseSummaryResponse(
+      JSON.stringify({
+        recap: "✅ Updated the upload endpoint. 🚀",
+        nextSteps: ["🚀 Open the pull request", "👉 Review the defaults"],
+      }),
+    ),
+    { recap: "Updated the upload endpoint.", nextSteps: ["Open the pull request", "Review the defaults"] },
+  );
+  assert.equal(parseSummaryResponse(JSON.stringify({ recap: "✅" })), undefined);
 
   const source = `BEGIN-${"middle ".repeat(1200)}TAIL-MARKER`;
   const prompt = buildSummaryPrompt(source);
@@ -136,6 +149,24 @@ import {
     pending: false,
     nextSteps: ["Open the PR", "Review config"],
     moreCount: 1,
+  });
+  const emojiUpdate: InboxUpdate = {
+    ...aiUpdate,
+    fallback: "📝 Fallback",
+    recap: "✅ Recap done",
+    nextSteps: ["👉 Do this"],
+  };
+  assert.deepEqual(resolveUpdateDisplay(emojiUpdate, "fallback"), {
+    text: "Fallback",
+    pending: false,
+    nextSteps: [],
+    moreCount: 0,
+  });
+  assert.deepEqual(resolveUpdateDisplay(emojiUpdate, "recap-next"), {
+    text: "Recap done",
+    pending: false,
+    nextSteps: ["Do this"],
+    moreCount: 0,
   });
 
   const pending: InboxUpdate = {
