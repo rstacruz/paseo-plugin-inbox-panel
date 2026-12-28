@@ -295,9 +295,9 @@ export function resolveUpdateDisplay(update: InboxUpdate | undefined | null, mod
   };
 }
 
-/** Update panels only render in Inbox and Pinned, and never in mode none. */
+/** Update panels render everywhere except Running (where the turn has no finished update), and never in mode none. */
 export function showsUpdatePanel(section: Section, mode: UpdateMode) {
-  return mode !== "none" && (section === "inbox" || section === "pinned");
+  return mode !== "none" && section !== "working";
 }
 
 /** Existing saved prefs may omit updateMode; treat that as none. */

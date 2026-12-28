@@ -16,7 +16,7 @@ Requires Paseo 0.16.2 or later. The plugin uses only libraries Paseo provides, s
 
 ## Update summaries
 
-Inbox and Pinned rows can show a short update panel for the last finished turn:
+Inbox, Pinned, Snoozed and Settled rows can show a short update panel for the last finished turn:
 
 - **Display modes** (top-bar options button, four-way, default **None**): None, Fallback only, Recap, Recap + next steps. In non-None modes, rows with an update panel move the project, host, PR chip and three-dot menu into the panel header; None mode and rows without an update keep the outside layout. The host dropdown sits on the left of the same top bar when multiple hosts are configured. Both preferences are saved per device and survive plugin reloads and app restarts.
 - **Fallback**: the first prose paragraph of the last assistant message, clipped to at most 100 characters at a word boundary with an ellipsis, skipping headings, tables, fenced code, markdown markup and emojis. It stays stored after the AI result arrives.

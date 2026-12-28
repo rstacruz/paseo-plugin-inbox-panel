@@ -231,6 +231,8 @@ import {
   assert.equal(resolveUpdateDisplay(undefined, "recap"), null);
   assert.equal(showsUpdatePanel("inbox", "recap"), true);
   assert.equal(showsUpdatePanel("pinned", "fallback"), true);
+  assert.equal(showsUpdatePanel("snoozed", "recap"), true);
+  assert.equal(showsUpdatePanel("settled", "fallback"), true);
   assert.equal(showsUpdatePanel("working", "recap"), false);
   assert.equal(showsUpdatePanel("inbox", "none"), false);
 }

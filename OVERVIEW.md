@@ -30,7 +30,7 @@ On the right is a borderless, transparent options button with the `SlidersHorizo
 
 ## Update summaries
 
-Top-level finished and failed turns keep a short update summary on their inbox entry; only rows in **Inbox** and **Pinned** show it, never Running, Snoozed, Settled or mode None. The subtle inset panel sits below the title with a `surface1` background, 1px border and 8px radius; read rows dim it. Its header holds the project and host meta, PR chip and the row's three-dot menu, followed by the recap/next-step body.
+Top-level finished and failed turns keep a short update summary on their inbox entry; **Inbox**, **Pinned**, **Snoozed** and **Settled** rows show it when a summary is available, while Running and mode None hide it. The subtle inset panel sits below the title with a `surface1` background, 1px border and 8px radius; read rows dim it. Its header holds the project and host meta, PR chip and the row's three-dot menu, followed by the recap/next-step body.
 
 - **Recap line**: a leading `MessageSquare` icon (muted) for AI recaps and `Quote` for fallback text, followed by 12px/17px text in the row foreground, clamped to two lines. While the small model is working, the icon becomes an accent spinning `LoaderCircle` and the already-visible fallback remains next to it; there is no "Summarizing update…" label. Failed turns show the error text instead.
 - **Fallback**: the first prose paragraph of the last assistant message, clipped to at most 100 characters at a word boundary with an ellipsis when truncated. Headings, tables, fenced code and markup-only lines are skipped, and inline markdown and emojis are stripped. The fallback is kept even after the AI recap arrives so **Fallback only** can render it later.
