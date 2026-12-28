@@ -1,14 +1,17 @@
 // Mesh Foundry avatars as inline SVGs. Seeded by the workspace id, each avatar picks one of two
-// fields (Drift or Facet), a four-stop duotone palette and a flow, then renders the field as 18
-// vertical gradient strips. That keeps the Mesh Foundry look at 32 px without images or canvas,
-// and works with Paseo's inline SVG icons on every platform. The shared core lives in
+// fields (Drift or Facet), a four-stop duotone palette, a flow and an arbitrary Lucide icon,
+// then renders the field as 18 vertical gradient strips with the icon in the palette's dark
+// end colour. That keeps the Mesh Foundry look at 32 px without images or canvas, and works
+// with Paseo's inline SVG icons on every platform. The shared core lives in
 // shared/mesh-foundry.ts and is generated into mesh-foundry/core.js for the lab.
 import type { PluginSvgIcon } from "@getpaseo/plugin/client";
-import { buildParams, clamp, hashSeed, litColor, type Rgb } from "../shared/mesh-foundry";
+import { buildParams, clamp, hashSeed, iconColor, litColor, type Rgb } from "../shared/mesh-foundry";
 
 const SIZE = 32;
 const COLUMNS = 18;
 const STOPS = 8;
+const ICON_RATIO = 0.5;
+const ICON_STROKE = 2.2;
 const CACHE_LIMIT = 256;
 
 /** Short #rgb when the hex pairs allow it, else #rrggbb. */
@@ -40,7 +43,12 @@ function stripSvg(seed: string, id: string) {
     );
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}"><defs>${defs.join("")}</defs>${rects.join("")}</svg>`;
+  const iconScale = (SIZE * ICON_RATIO) / 24;
+  const iconOffset = (SIZE - 24 * iconScale) / 2;
+  const iconPaths = params.icon.paths.map((path) => `<path d="${path}"/>`).join("");
+  const icon = `<g transform="translate(${fmt(iconOffset)} ${fmt(iconOffset)}) scale(${fmt(iconScale)})" fill="none" stroke="${toHex(iconColor(params))}" stroke-width="${ICON_STROKE}" stroke-linecap="round" stroke-linejoin="round">${iconPaths}</g>`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}"><defs>${defs.join("")}</defs>${rects.join("")}${icon}</svg>`;
 }
 
 interface AvatarEntry {
