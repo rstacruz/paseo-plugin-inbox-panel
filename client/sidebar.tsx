@@ -72,9 +72,10 @@ const ROW_BOTTOM_RIGHT_INSET = ROW_MENU_RIGHT + ROW_MENU_SIZE - 1;
 const ROW_MENU_TOP = LINE1_H - 2;
 /** Minimum row height so the absolute menu button fits below the title line in Minimal mode. */
 const MIN_ROW_H = ROW_MENU_TOP + ROW_MENU_SIZE + ROW_MENU_BOTTOM;
-/** Avatar column beside rows: 32 px circle with 6 px row padding and a 4 px nudge so it sits with the title text; 10 px from the row edge and 12 px before the text. */
-const AVATAR_TOP_PAD = 6;
-const AVATAR_NUDGE = 4;
+/** Avatar column beside rows: 32 px circle, 10 px from the row top (a 3 px layout inset plus a 7 px nudge), 10 px from the left and 12 px before text. Text gets 3 px below so its top and bottom gaps match. */
+const AVATAR_TOP_PAD = 3;
+const AVATAR_NUDGE = 7;
+const AVATAR_BOTTOM_PAD = 3;
 const AVATAR_LEFT = 10;
 const AVATAR_GAP = 12;
 /** Fixed top bar above the scrolling list. */
@@ -1039,6 +1040,7 @@ function Row({
   const open = () => props.navigation.openWorkspace(wsRef);
   const inset = showAvatars ? 0 : 10;
   const topPad = showAvatars ? AVATAR_TOP_PAD : 0;
+  const bottomPad = showAvatars ? AVATAR_BOTTOM_PAD : 0;
 
   let settleItem: MenuEntry;
   if (section === "settled") {
@@ -1179,7 +1181,7 @@ function Row({
                 <MeshAvatar seed={ws.id} />
               </View>
             ) : null}
-            <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={{ flex: 1, minWidth: 0, paddingBottom: bottomPad }}>
               {/* First line: title, then the pin (accent, click to unpin), status and, in active modes, the inline menu. Read and running titles are dimmed (t3code's recede). */}
               <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: inset, paddingRight: updateMode !== "none" ? ROW_MENU_RIGHT : META_RIGHT_INSET, paddingTop: 2, height: LINE1_H }}>
                 <Pressable
