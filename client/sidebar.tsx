@@ -276,7 +276,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   const prefs = useSettings(prefsSettings);
   const [hostId, setHostId] = useState<string | null>(null);
   const [updateMode, setUpdateMode] = useState<UpdateMode>("fallback");
-  const [showAvatars, setShowAvatars] = useState(true);
+  const [showAvatars, setShowAvatars] = useState(false);
   const [popover, setPopover] = useState<"host" | "display" | null>(null);
   const pickedHost = useRef(false);
   const pickedMode = useRef(false);
@@ -295,13 +295,13 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
     const pending = pendingPrefs.current;
     if ("hostId" in pending || "updateMode" in pending || "showAvatars" in pending) {
       pendingPrefs.current = {};
-      const base = prefs.status === "ready" ? prefs.values : { hostId: null, updateMode: undefined, showAvatars: true };
+      const base = prefs.status === "ready" ? prefs.values : { hostId: null, updateMode: undefined, showAvatars: false };
       void prefs.save({ ...base, ...pending }, prefs.revision);
     }
   }, [prefs]);
   const savePrefs = (patch: Partial<Pick<Prefs, "hostId" | "updateMode" | "showAvatars">>) => {
     if (prefs.status === "ready" || prefs.status === "invalid") {
-      const base = prefs.status === "ready" ? prefs.values : { hostId: null, updateMode: undefined, showAvatars: true };
+      const base = prefs.status === "ready" ? prefs.values : { hostId: null, updateMode: undefined, showAvatars: false };
       void prefs.save({ ...base, ...pendingPrefs.current, ...patch }, prefs.revision);
       pendingPrefs.current = {};
       return;

@@ -98,12 +98,15 @@ async function main() {
   assert.ok(!minimal.includes('class="update-inline"'), "minimal mode hides running subtitles");
   assert.ok(minimal.includes('class="row-menu absolute"'), "minimal keeps the menu at the bottom right");
   assert.ok(minimal.includes('class="row-bottom'), "minimal rows use the compact metadata line");
-  assert.ok(demo.includes('class="row-avatar"'), "rows show a 32 px avatar by default");
+  const defaultPanel = renderPanel(fixture, { updateMode: "recap" });
+  assert.ok(
+    !defaultPanel.includes("row-avatar") && defaultPanel.includes('class="row-layout"'),
+    "avatars are off by default",
+  );
+  assert.ok(demo.includes('class="row-avatar"'), "the showcase demo opts into 32 px avatars");
   assert.ok(demo.includes('class="avatar-defs"'), "the page shares avatar symbols once");
   assert.ok(demo.includes('<use href="#avatar-rate-limit"/>'), "row avatars reference the workspace seed symbol");
   assert.ok(demo.indexOf('class="row-avatar"') < demo.indexOf('class="row-content"'), "the avatar sits left of the row content");
-  const noAvatars = renderPanel(fixture, { updateMode: "recap", showAvatars: false });
-  assert.ok(!noAvatars.includes("row-avatar") && noAvatars.includes('class="row-layout"'), "showAvatars false omits the avatar column");
   assert.ok(catalogue.includes('id="updates"'), "catalogue includes the update summary frame");
   assert.ok(!demo.includes("rstacruz"), "demo fixture uses generic project names");
   for (const label of [

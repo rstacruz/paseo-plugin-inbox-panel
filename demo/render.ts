@@ -403,7 +403,7 @@ export interface PanelSpec {
   updateMode?: UpdateMode;
   /** Show each row's host name under the project (All hosts mode). */
   hostLabels?: boolean;
-  /** Show the 32 px Mesh Foundry avatar beside each row; defaults to true. */
+  /** Show the 32 px Mesh Foundry avatar beside each row; defaults to false, as in the plugin. */
   showAvatars?: boolean;
 }
 
@@ -630,7 +630,7 @@ export function renderPanel(fx: Fixture, spec: PanelSpec, now = NOW) {
   const ordered = orderedSections(fx, now);
   const chunks: string[] = [];
   const updateMode = spec.updateMode ?? "fallback";
-  const showAvatars = spec.showAvatars ?? true;
+  const showAvatars = spec.showAvatars ?? false;
 
   let shelfStarted = false;
   for (const section of SECTION_ORDER) {
@@ -869,6 +869,7 @@ const PANEL_CSS = `
 export function renderDemoPage(fx: Fixture = fixture, now = NOW) {
   const spec: PanelSpec = {
     updateMode: "recap",
+    showAvatars: true,
     inbox: { flags: { "rate-limit": { active: true } } },
   };
   const panel = renderPanel(fx, spec, now);
@@ -930,7 +931,7 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
       headline: "Your agents, sorted like email",
       sub: "What needs you stays in the inbox. Settle it when you're finished, snooze or pin the rest.",
       scale: 0.94,
-      spec: { updateMode: "recap" },
+      spec: { updateMode: "recap", showAvatars: true },
     },
     {
       id: "hosts",
@@ -939,6 +940,7 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
       scale: 1.13,
       spec: {
         updateMode: "recap",
+        showAvatars: true,
         hostLabels: true,
         pinned: hidden,
         inbox: {
@@ -954,6 +956,7 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
       scale: 1.23,
       spec: {
         updateMode: "recap",
+        showAvatars: true,
         hostLabels: true,
         pinned: hidden,
         inbox: {
@@ -968,6 +971,7 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
       sub: "One hour, three hours, tomorrow morning, next Monday, or any custom number of hours or days.",
       scale: 1.13,
       spec: {
+        showAvatars: true,
         pinned: hidden,
         working: hidden,
         inbox: {
@@ -988,6 +992,7 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
       sub: "Settled agents return when they start running again or need you. Undo any row back to the inbox.",
       scale: 1.7,
       spec: {
+        showAvatars: true,
         pinned: hidden,
         inbox: { shown: [], total: 0 },
         working: hidden,
