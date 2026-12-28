@@ -237,6 +237,9 @@ import {
 
 // 6. Prefs default to none and keep existing saved prefs valid.
 {
+  const empty = prefsSchema.parse({});
+  assert.equal(empty.hostId, null);
+  assert.equal(updateModeOf(empty), "none");
   const parsed = prefsSchema.parse({ hostId: null });
   assert.equal(parsed.updateMode, undefined);
   assert.equal(updateModeOf(parsed), "none");

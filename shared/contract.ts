@@ -60,7 +60,8 @@ export type UpdateMode = z.infer<typeof updateModeSchema>;
 
 /** Per-device sidebar preferences, like the default sidebar's Display sheet. `hostId` null means all hosts; omitted `updateMode` means none. Device scope is client-owned: registered by the sidebar's useSettings(), not on the server. */
 export const prefsSchema = z.object({
-  hostId: z.string().nullable(),
+  /** Defaulted so a fresh device reads as ready prefs and can persist its first selection. */
+  hostId: z.string().nullable().default(null),
   updateMode: updateModeSchema.optional(),
 });
 export type Prefs = z.infer<typeof prefsSchema>;

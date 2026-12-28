@@ -7,7 +7,7 @@ import type { PluginSidebarViewProps, WorkspaceRef } from "@getpaseo/plugin/clie
 import { copyText as copyToClipboard, Icon, ScrollView, useToast } from "@getpaseo/plugin/client/ui";
 import { openExternalUrl, useHosts, usePaseo, useRpc, useSettings, useSubscription, useWorkspace, useWorkspaces } from "@getpaseo/plugin/client";
 import type { PluginTheme } from "@getpaseo/plugin";
-import { actionRpc, prefsSettings, stateSubscription, type InboxOp, type InboxStateMap, type UpdateMode } from "../shared/contract";
+import { actionRpc, prefsSettings, stateSubscription, type InboxOp, type InboxStateMap, type Prefs, type UpdateMode } from "../shared/contract";
 import { resolveUpdateDisplay, showsUpdatePanel, updateModeOf, type UpdateDisplay } from "../shared/update";
 import {
   SECTION_ORDER,
@@ -269,24 +269,40 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   const pickedHost = useRef(false);
   const pickedMode = useRef(false);
   const adoptedPrefs = useRef(false);
+  const pendingPrefs = useRef<Partial<Pick<Prefs, "hostId" | "updateMode">>>({});
   useEffect(() => {
-    if (adoptedPrefs.current || prefs.status !== "ready") return;
-    adoptedPrefs.current = true;
-    if (!pickedHost.current) setHostId(prefs.values.hostId);
-    if (!pickedMode.current) setUpdateMode(updateModeOf(prefs.values));
+    if (prefs.status !== "ready" && prefs.status !== "invalid") return;
+    if (!adoptedPrefs.current && prefs.status === "ready") {
+      adoptedPrefs.current = true;
+      const pending = pendingPrefs.current;
+      if (!pickedHost.current && !("hostId" in pending)) setHostId(prefs.values.hostId);
+      if (!pickedMode.current && !("updateMode" in pending)) setUpdateMode(updateModeOf(prefs.values));
+    }
+    const pending = pendingPrefs.current;
+    if ("hostId" in pending || "updateMode" in pending) {
+      pendingPrefs.current = {};
+      const base = prefs.status === "ready" ? prefs.values : { hostId: null, updateMode: undefined };
+      void prefs.save({ ...base, ...pending }, prefs.revision);
+    }
   }, [prefs]);
-  const savePrefs = (nextHostId: string | null, nextMode: UpdateMode) => {
-    if (prefs.status === "ready") void prefs.save({ hostId: nextHostId, updateMode: nextMode }, prefs.revision);
+  const savePrefs = (patch: Partial<Pick<Prefs, "hostId" | "updateMode">>) => {
+    if (prefs.status === "ready" || prefs.status === "invalid") {
+      const base = prefs.status === "ready" ? prefs.values : { hostId: null, updateMode: undefined };
+      void prefs.save({ ...base, ...pendingPrefs.current, ...patch }, prefs.revision);
+      pendingPrefs.current = {};
+      return;
+    }
+    pendingPrefs.current = { ...pendingPrefs.current, ...patch };
   };
   const pickHost = (id: string | null) => {
     pickedHost.current = true;
     setHostId(id);
-    savePrefs(id, updateMode);
+    savePrefs({ hostId: id });
   };
   const pickUpdateMode = (mode: UpdateMode) => {
     pickedMode.current = true;
     setUpdateMode(mode);
-    savePrefs(hostId, mode);
+    savePrefs({ updateMode: mode });
   };
   // A saved host that no longer exists (removed host) falls back to all hosts.
   const activeHost = hostId != null && (hosts.length === 0 || hosts.some((h) => h.serverId === hostId)) ? hostId : null;
