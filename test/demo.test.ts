@@ -47,6 +47,13 @@ async function main() {
   assert.ok(demo.includes("Failed: missing migration file."), "demo shows an error update");
   assert.ok(demo.includes("Approval requested to migrate the orders table."), "demo shows a pending fallback");
   assert.ok(demo.includes("Update details"), "demo shows the display options button");
+  assert.ok(demo.includes('class="update-meta"'), "non-None rows render metadata inside the update panel");
+  assert.ok(
+    /<div class="update-meta">[\s\S]*?class="row-menu"/.test(demo),
+    "non-None rows render the row menu inside the update panel",
+  );
+  assert.ok(catalogue.includes('id="updates"'), "catalogue includes the update panel frame");
+  assert.ok(!demo.includes("rstacruz"), "demo fixture uses generic project names");
   for (const label of [
     "MessageSquare",
     "Quote",

@@ -889,9 +889,10 @@ function EmptyInbox({ theme }: { theme: PluginTheme }) {
 }
 
 /**
- * One row = a t3code card: the first line has the title and, on the right, the accent pin (when pinned) with the status; the second line has the project on the left and the PR chip on the right.
+ * One row = a t3code card: the first line has the title and, on the right, the accent pin (when pinned) with the status.
+ * When an update panel is shown, the panel's header owns the project/host meta, PR chip and three-dot menu; otherwise that meta sits on the second line with the menu under the status/time.
  * In All hosts mode the host name sits in muted grey under the project. Everything opens the workspace except the PR chip (opens it on the forge), the pin (unpins) and the three-dot menu button.
- * The three-dot button sits under the status/time and opens the row menu: snooze or wake now, settle or move to inbox, rename, read/unread, pin, copy, open PR and archive workspace.
+ * The three-dot button opens the row menu: snooze or wake now, settle or move to inbox, rename, read/unread, pin, copy, open PR and archive workspace.
  */
 function Row({
   wsRef,
@@ -978,6 +979,8 @@ function Row({
   const settling = isSettling(ws, e);
   const faded = recedes(ws, e, section);
   const updateDisplay = showsUpdatePanel(section, updateMode) ? resolveUpdateDisplay(e?.update, updateMode) : null;
+  const unread = isUnread(e);
+  const titleWeight = faded && !(updateDisplay && unread) ? "400" : "500";
   const title = ws.title?.trim() || ws.name || "Untitled";
   const pinned = section === "pinned" || e?.pinned === true || ws.pinnedAt != null;
   const muted = theme.colors.foregroundMuted;
@@ -1116,7 +1119,7 @@ function Row({
                   color: theme.colors.foreground,
                   opacity: section === "working" ? 0.7 : faded ? 0.75 : 1,
                   fontSize: FONT.title,
-                  fontWeight: faded ? "400" : "500",
+                  fontWeight: titleWeight,
                 }}
               >
                 {title}
@@ -1129,42 +1132,57 @@ function Row({
               {slot}
             </View>
           </View>
-          {/* Second line: project on the left (opens the workspace, stretching to the PR chip) and the PR on the right (opens it on the forge). In All hosts mode the host sits under the project. */}
-          <View style={{ flexDirection: "row", alignItems: hostLabel ? "flex-start" : "center", minHeight: 24, paddingLeft: 10, paddingRight: ROW_BOTTOM_RIGHT_INSET, paddingTop: 2, paddingBottom: 6 }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={title}
-              onPress={open}
-              style={{ flex: 1, minWidth: 0, justifyContent: "center" }}
-            >
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 4, opacity: section === "working" ? 0.7 : 1 }}>
-                <Icon name="Folder" size={12} color={muted} />
-                <Text numberOfLines={1} style={{ flexShrink: 1, color: muted, fontSize: FONT.meta }}>
-                  {ws.projectDisplayName}
-                </Text>
-              </View>
-              {hostLabel ? (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1, opacity: 0.7 }}>
-                  <Icon name="Server" size={12} color={muted} />
-                  <Text numberOfLines={1} style={{ flexShrink: 1, color: muted, fontSize: FONT.meta }}>
-                    {hostLabel}
-                  </Text>
-                </View>
-              ) : null}
-            </Pressable>
-            {badge ? <PullRequestChip theme={theme} badge={badge} /> : null}
-          </View>
-          {updateDisplay ? <UpdatePanel theme={theme} faded={faded} display={updateDisplay} /> : null}
-          <RowMenuButton
-            theme={theme}
-            title={title}
-            lit={lit}
-            onOpen={(clientX, clientY) => {
-              setSnoozeOpen(false);
-              setRenaming(false);
-              openMenu(clientX, clientY, menuContent.current(), ws.id);
-            }}
-          />
+          {/* Without a panel, the second line keeps the project/host meta and PR chip outside; with one, UpdatePanel owns them and the menu. */}
+          {!updateDisplay ? (
+            <View style={{ flexDirection: "row", alignItems: hostLabel ? "flex-start" : "center", minHeight: 24, paddingLeft: 10, paddingRight: ROW_BOTTOM_RIGHT_INSET, paddingTop: 2, paddingBottom: 6 }}>
+              <RowMeta
+                theme={theme}
+                label={title}
+                project={ws.projectDisplayName}
+                hostLabel={hostLabel}
+                working={section === "working"}
+                onPress={open}
+              />
+              {badge ? <PullRequestChip theme={theme} badge={badge} /> : null}
+            </View>
+          ) : null}
+          {updateDisplay ? (
+            <UpdatePanel
+              theme={theme}
+              faded={faded}
+              display={updateDisplay}
+              label={title}
+              project={ws.projectDisplayName}
+              hostLabel={hostLabel}
+              working={section === "working"}
+              badge={badge}
+              onOpen={open}
+              menuButton={
+                <RowMenuButton
+                  theme={theme}
+                  title={title}
+                  lit={lit}
+                  inline
+                  onOpen={(clientX, clientY) => {
+                    setSnoozeOpen(false);
+                    setRenaming(false);
+                    openMenu(clientX, clientY, menuContent.current(), ws.id);
+                  }}
+                />
+              }
+            />
+          ) : (
+            <RowMenuButton
+              theme={theme}
+              title={title}
+              lit={lit}
+              onOpen={(clientX, clientY) => {
+                setSnoozeOpen(false);
+                setRenaming(false);
+                openMenu(clientX, clientY, menuContent.current(), ws.id);
+              }}
+            />
+          )}
         </View>
         {renaming ? (
           <RenameInput
@@ -1189,73 +1207,146 @@ function Row({
   );
 }
 
-/** Subtle inset panel under a row's project line: recap (or fallback/error/spinner) and optional next steps. */
-function UpdatePanel({ theme, faded, display }: { theme: PluginTheme; faded: boolean; display: UpdateDisplay }) {
+/** Project and optional host line inside a row or inside the update panel; clicking opens the workspace. */
+function RowMeta({
+  theme,
+  label,
+  project,
+  hostLabel,
+  working,
+  onPress,
+}: {
+  theme: PluginTheme;
+  label: string;
+  project: string;
+  hostLabel: string | null;
+  working: boolean;
+  onPress: () => void;
+}) {
+  const muted = theme.colors.foregroundMuted;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ flex: 1, minWidth: 0, justifyContent: "center" }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, opacity: working ? 0.7 : 1 }}>
+        <Icon name="Folder" size={12} color={muted} />
+        <Text numberOfLines={1} style={{ flexShrink: 1, color: muted, fontSize: FONT.meta }}>
+          {project}
+        </Text>
+      </View>
+      {hostLabel ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1, opacity: 0.7 }}>
+          <Icon name="Server" size={12} color={muted} />
+          <Text numberOfLines={1} style={{ flexShrink: 1, color: muted, fontSize: FONT.meta }}>
+            {hostLabel}
+          </Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** Panel for a row's update: header carries project/host meta, PR chip and menu; body has recap and next steps. */
+function UpdatePanel({
+  theme,
+  faded,
+  display,
+  label,
+  project,
+  hostLabel,
+  working,
+  badge,
+  onOpen,
+  menuButton,
+}: {
+  theme: PluginTheme;
+  faded: boolean;
+  display: UpdateDisplay;
+  label: string;
+  project: string;
+  hostLabel: string | null;
+  working: boolean;
+  badge: PullRequestBadge | null;
+  onOpen: () => void;
+  menuButton: React.ReactNode;
+}) {
   return (
     <View
       style={{
         marginTop: 5,
         marginHorizontal: 10,
         marginBottom: 6,
-        paddingTop: 6,
-        paddingHorizontal: 8,
-        paddingBottom: 7,
         borderRadius: 8,
         borderWidth: 1,
         borderColor: theme.colors.border,
         backgroundColor: theme.colors.surface1,
         opacity: faded ? 0.66 : 1,
+        overflow: "hidden",
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
-        <View style={{ height: 17, justifyContent: "center" }}>
-          {display.pending ? (
-            <Spinning name="LoaderCircle" color={theme.colors.accent} size={12} />
-          ) : (
-            <Icon name={display.fallback ? "Quote" : "MessageSquare"} size={12} color={theme.colors.foregroundMuted} />
-          )}
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 2, paddingLeft: 9, paddingRight: 2, paddingTop: 6, paddingBottom: 6 }}>
+        <RowMeta theme={theme} label={label} project={project} hostLabel={hostLabel} working={working} onPress={onOpen} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 }}>
+          {badge ? <PullRequestChip theme={theme} badge={badge} /> : null}
+          {menuButton}
         </View>
-        <Text numberOfLines={2} style={{ flex: 1, color: theme.colors.foreground, fontSize: FONT.meta, lineHeight: 17 }}>
-          {display.text}
-        </Text>
       </View>
-      {display.nextSteps.map((step, index) => (
-        <View key={`${index}-${step}`} style={{ flexDirection: "row", alignItems: "flex-start", gap: 6, marginTop: 4 }}>
+      <View style={{ paddingTop: 4, paddingHorizontal: 8, paddingBottom: 7 }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
           <View style={{ height: 17, justifyContent: "center" }}>
-            <Icon name="CornerDownRight" size={12} color={theme.colors.accent} />
+            {display.pending ? (
+              <Spinning name="LoaderCircle" color={theme.colors.accent} size={12} />
+            ) : (
+              <Icon name={display.fallback ? "Quote" : "MessageSquare"} size={12} color={theme.colors.foregroundMuted} />
+            )}
           </View>
           <Text numberOfLines={2} style={{ flex: 1, color: theme.colors.foreground, fontSize: FONT.meta, lineHeight: 17 }}>
-            {step}
+            {display.text}
           </Text>
         </View>
-      ))}
-      {display.moreCount > 0 ? (
-        <Text
-          style={{
-            marginTop: 2,
-            marginLeft: 18,
-            color: theme.colors.foregroundMuted,
-            fontSize: FONT.meta,
-            lineHeight: 17,
-          }}
-        >
-          +{display.moreCount} more
-        </Text>
-      ) : null}
+        {display.nextSteps.map((step, index) => (
+          <View key={`${index}-${step}`} style={{ flexDirection: "row", alignItems: "flex-start", gap: 6, marginTop: 4 }}>
+            <View style={{ height: 17, justifyContent: "center" }}>
+              <Icon name="CornerDownRight" size={12} color={theme.colors.accent} />
+            </View>
+            <Text numberOfLines={2} style={{ flex: 1, color: theme.colors.foreground, fontSize: FONT.meta, lineHeight: 17 }}>
+              {step}
+            </Text>
+          </View>
+        ))}
+        {display.moreCount > 0 ? (
+          <Text
+            style={{
+              marginTop: 2,
+              marginLeft: 18,
+              color: theme.colors.foregroundMuted,
+              fontSize: FONT.meta,
+              lineHeight: 17,
+            }}
+          >
+            +{display.moreCount} more
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 }
 
-/** Three-dot row menu, stacked under the status/time copy. */
+/** Three-dot row menu: inline in the update panel header, or absolute under the status/time when no panel is shown. */
 function RowMenuButton({
   theme,
   title,
   lit,
+  inline = false,
   onOpen,
 }: {
   theme: PluginTheme;
   title: string;
   lit: boolean;
+  inline?: boolean;
   onOpen: (clientX: number, clientY: number) => void;
 }) {
   const ref = useRef<View | null>(null);
@@ -1268,7 +1359,7 @@ function RowMenuButton({
       ref={ref}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={{ right: 4, bottom: 4 }}
+      hitSlop={inline ? undefined : { right: 4, bottom: 4 }}
       onPress={(event) => {
         if (Platform.OS === "web") {
           const rect = asDom(ref.current)?.getBoundingClientRect();
@@ -1281,16 +1372,13 @@ function RowMenuButton({
       }}
       style={[
         {
-          position: "absolute",
-          right: ROW_MENU_RIGHT,
-          top: ROW_MENU_TOP,
           width: ROW_MENU_SIZE,
           height: ROW_MENU_SIZE,
-          zIndex: 1,
           borderRadius: 6,
           alignItems: "center",
           justifyContent: "center",
         },
+        inline ? null : { position: "absolute", right: ROW_MENU_RIGHT, top: ROW_MENU_TOP, zIndex: 1 },
         webTransition,
       ]}
     >

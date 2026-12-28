@@ -447,7 +447,7 @@ function renderSnoozeChips(now: number) {
   return `<div class="snooze-chips">${chips.join("")}</div>`;
 }
 
-function renderUpdatePanel(display: UpdateDisplay) {
+function renderUpdatePanel(display: UpdateDisplay, metaHtml: string) {
   const iconHtml = display.pending
     ? `<span class="update-ic spin accent" aria-hidden="true">${icon("LoaderCircle", 12)}</span>`
     : `<span class="update-ic muted" aria-hidden="true">${icon(display.fallback ? "Quote" : "MessageSquare", 12)}</span>`;
@@ -459,8 +459,11 @@ function renderUpdatePanel(display: UpdateDisplay) {
     .join("");
   const more = display.moreCount > 0 ? `<div class="update-more">+${display.moreCount} more</div>` : "";
   return `<div class="update-panel">
-          <div class="update-recap">${iconHtml}<span class="update-text">${esc(display.text)}</span></div>
-          ${steps}${more}
+          <div class="update-meta">${metaHtml}</div>
+          <div class="update-body">
+            <div class="update-recap">${iconHtml}<span class="update-text">${esc(display.text)}</span></div>
+            ${steps}${more}
+          </div>
         </div>`;
 }
 
@@ -505,7 +508,20 @@ function renderRow(
   const prHtml = badge ? renderPrChip(badge) : "";
   const chips = flags.snoozeOpen ? renderSnoozeChips(now) : "";
   const updateDisplay = showsUpdatePanel(section, updateMode) ? resolveUpdateDisplay(entry?.update, updateMode) : null;
-  const updateHtml = updateDisplay ? renderUpdatePanel(updateDisplay) : "";
+  const projectMeta = `<div class="row-meta">
+            <div class="meta-line project">${icon("Folder", 12)}<span class="name">${esc(project)}</span></div>
+            ${hostHtml}
+          </div>`;
+  const menuButton = `<button class="row-menu" type="button" title="More actions for ${esc(title)}" aria-label="More actions for ${esc(title)}">${icon("MoreHorizontal", 15)}</button>`;
+  const bottomHtml = updateDisplay
+    ? ""
+    : `<div class="row-bottom${hasHost ? " has-host" : ""}">
+          ${projectMeta}
+          ${prHtml}
+        </div>`;
+  const panelHtml = updateDisplay
+    ? renderUpdatePanel(updateDisplay, `${projectMeta}${prHtml}${menuButton}`)
+    : "";
   const rowClasses = ["row"];
   if (faded) rowClasses.push("recede");
   if (section === "working") rowClasses.push("working");
@@ -520,15 +536,9 @@ function renderRow(
           <span class="row-title">${esc(title)}</span>
           <div class="row-top-meta">${pin}<div class="row-slot">${slot}</div></div>
         </div>
-        <div class="row-bottom${hasHost ? " has-host" : ""}">
-          <div class="row-meta">
-            <div class="meta-line project">${icon("Folder", 12)}<span class="name">${esc(project)}</span></div>
-            ${hostHtml}
-          </div>
-          ${prHtml}
-        </div>
-        ${updateHtml}
-        <button class="row-menu" type="button" title="More actions for ${esc(title)}" aria-label="More actions for ${esc(title)}">${icon("MoreHorizontal", 15)}</button>
+        ${bottomHtml}
+        ${panelHtml}
+        ${updateDisplay ? "" : menuButton}
       </div>
       ${chips}
     </div>`;
@@ -715,10 +725,15 @@ const PANEL_CSS = `
   }
   .row-main.hovered .row-menu, .row-main.menu-open .row-menu { color: var(--fg); }
   .update-panel {
-    margin: 5px 10px 6px; padding: 6px 8px 7px; border: 1px solid var(--border);
-    border-radius: 8px; background: #18181e;
+    margin: 5px 10px 6px; padding: 0; border: 1px solid var(--border);
+    border-radius: 8px; background: #18181e; overflow: hidden;
   }
   .row.recede .update-panel { opacity: .66; }
+  .update-meta { display: flex; align-items: flex-start; gap: 2px; padding: 6px 2px 6px 9px; }
+  .update-meta .row-meta { flex: 1; min-width: 0; }
+  .update-meta .pr-chip { padding-left: 4px; }
+  .update-meta .row-menu { position: static; flex: 0 0 auto; }
+  .update-body { padding: 4px 8px 7px; }
   .update-recap, .update-step { display: flex; align-items: flex-start; gap: 6px; }
   .update-step { margin-top: 4px; }
   .update-ic { display: grid; place-items: center; height: 17px; flex: 0 0 auto; }
@@ -833,6 +848,21 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
         pinned: hidden,
         inbox: {
           shown: ["rate-limit", "orders-migration", "login-test", "getting-started"],
+          total: 4,
+        },
+      },
+    },
+    {
+      id: "updates",
+      headline: "Updates stay with the row",
+      sub: "In recap modes, project, host, PR status and row actions live inside the update panel. None mode keeps the compact row.",
+      scale: 1.7,
+      spec: {
+        updateMode: "recap-next",
+        hostLabels: true,
+        pinned: hidden,
+        inbox: {
+          shown: ["rate-limit", "orders-migration", "login-test"],
           total: 4,
         },
       },
