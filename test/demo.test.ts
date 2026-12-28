@@ -111,7 +111,7 @@ async function main() {
   assert.ok(!demo.includes("rstacruz"), "demo fixture uses generic project names");
   for (const label of [
     "MessageSquare",
-    "Quote",
+    "MessageCircleMore",
     "User",
     "CornerDownRight",
     "LoaderCircle",

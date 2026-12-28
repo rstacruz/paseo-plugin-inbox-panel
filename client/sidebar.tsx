@@ -1436,7 +1436,7 @@ function UpdatePanel({
             {display.pending ? (
               <Spinning name="LoaderCircle" color={theme.colors.accent} size={12} />
             ) : (
-              <Icon name={display.fallback ? "Quote" : "MessageSquare"} size={12} color={muted} />
+              <Icon name={display.fallback ? "MessageCircleMore" : "MessageSquare"} size={12} color={muted} />
             )}
           </View>
           <Text

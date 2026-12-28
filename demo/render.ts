@@ -467,9 +467,9 @@ const PATHS: Record<string, string> = {
   SlidersHorizontal:
     '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
   MessageSquare: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  MessageCircleMore:
+    '<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/>',
   User: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
-  Quote:
-    '<path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/>',
   CornerDownRight: '<polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/>',
 };
 
@@ -517,7 +517,7 @@ function renderRunningPanel(promptText: string | undefined, metaHtml: string) {
 function renderUpdatePanel(display: UpdateDisplay, metaHtml: string) {
   const iconHtml = display.pending
     ? `<span class="update-ic spin accent" aria-hidden="true">${icon("LoaderCircle", 12)}</span>`
-    : `<span class="update-ic muted" aria-hidden="true">${icon(display.fallback ? "Quote" : "MessageSquare", 12)}</span>`;
+    : `<span class="update-ic muted" aria-hidden="true">${icon(display.fallback ? "MessageCircleMore" : "MessageSquare", 12)}</span>`;
   const steps = display.nextSteps.length
     ? `<div class="update-steps"><span class="update-ic accent" aria-hidden="true">${icon("CornerDownRight", 12)}</span><span class="update-text">${display.nextSteps
         .map((step, index) => `${index > 0 ? '<span class="update-muted"> · </span>' : ""}${esc(step)}`)

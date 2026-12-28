@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Mesh foundry</title>
-  <meta name="description" content="A seed-drawn mesh gradient avatar maker. Each seed picks one of two fields — Drift or Facet — and a four-colour duotone palette pairing two hues, then draws a gradient avatar from soft bands to sharp convergences locally with transparent PNG export. Same seed always reproduces the same look; no account, library or image service.">
+  <meta name="description" content="A seed-drawn mesh gradient avatar maker. Each seed picks a field, a four-colour palette and its own flow, and every seeded parameter can be tweaked live alongside all 20 palettes. Transparent PNG export, drawn locally with no account, library or image service.">
   <style>
 /* A dark specimen table: one large soft gradient above a quiet wall of seeds. */
 :root {
@@ -27,6 +27,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { min-height: 100%; }
 
 body {
@@ -45,7 +46,7 @@ button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 
 .page {
-  max-width: 880px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: 34px 24px 56px;
 }
@@ -90,11 +91,11 @@ button { cursor: pointer; }
 
 .stage {
   display: grid;
-  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
-  gap: 28px;
-  align-items: center;
+  grid-template-columns: minmax(0, 330px) minmax(0, 1fr);
+  gap: 30px;
+  align-items: start;
   min-width: 0;
-  padding: 26px;
+  padding: 28px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 26px;
@@ -102,10 +103,13 @@ button { cursor: pointer; }
 }
 
 .preview-column {
+  position: sticky;
+  top: 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
+  align-self: start;
   min-width: 0;
 }
 
@@ -135,7 +139,7 @@ button { cursor: pointer; }
 .controls {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
   min-width: 0;
 }
 
@@ -158,6 +162,50 @@ button { cursor: pointer; }
   padding: 0;
   border: 0;
   min-width: 0;
+}
+
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.field-head .field-label { margin: 0; }
+
+.field-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.palette-current {
+  max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.source-chip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink-quiet);
+  font: 0.66rem/1.3 var(--font-mono);
+}
+
+.source-chip.is-tweaked {
+  border-color: var(--ink-quiet);
+  background: var(--surface-hover);
+  color: var(--ink);
 }
 
 .seed-row {
@@ -183,40 +231,273 @@ button { cursor: pointer; }
   border-color: var(--focus);
 }
 
-.palette-readout {
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.palette-option {
+  position: relative;
+  display: block;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.palette-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.palette-card {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 0 12px;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 7px 7px 8px;
   background: var(--surface-2);
   border: 1px solid var(--line);
   border-radius: 11px;
+  transition: background-color 120ms ease, border-color 120ms ease;
 }
 
-.palette-dot {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 1px solid var(--line-strong);
-  box-shadow: 0 0 0 2px var(--surface-2);
+.palette-option:hover .palette-card {
+  background: var(--surface-hover);
+  border-color: var(--line-strong);
 }
 
-.palette-name {
-  min-width: 0;
-  font-size: 0.88rem;
-  font-weight: 600;
+.palette-bar {
+  display: block;
+  height: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 7px;
+}
+
+.palette-option-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-height: 2.5em;
   overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--ink-quiet);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.palette-check {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(11, 13, 17, 0.78);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  color: var(--ink);
+  font-size: 0.68rem;
+  font-weight: 700;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.palette-option input:checked + .palette-card {
+  background: var(--surface-hover);
+  border-color: var(--ink);
+}
+
+.palette-option input:checked + .palette-card .palette-option-name { color: var(--ink); }
+
+.palette-option input:checked + .palette-card .palette-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.palette-option input:focus-visible + .palette-card {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.params-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.params-head h2 {
+  margin: 0;
+  color: var(--ink-quiet);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.params-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.params {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.param-group h3 {
+  margin: 0 0 9px;
+  color: var(--ink-quiet);
+  font: 600 0.68rem/1.3 var(--font-mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.params-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 20px;
+}
+
+.param { min-width: 0; }
+
+.param-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+}
+
+.param-name {
+  color: var(--ink);
+  font: 0.78rem/1.3 var(--font-mono);
+}
+
+.param-note {
+  margin-left: 4px;
+  color: var(--ink-quiet);
+  font: 0.68rem/1.3 var(--font-text);
+}
+
+.param-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink-quiet);
+  font: 0.72rem/1.3 var(--font-mono);
   white-space: nowrap;
 }
 
-.palette-hint {
-  margin-left: auto;
-  font: 0.72rem var(--font-mono);
+.param.is-tweaked .param-output { color: var(--ink); }
+
+.param-reset {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
   color: var(--ink-quiet);
-  white-space: nowrap;
+  font-size: 0.88rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.param-reset:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.param-reset:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.param input[type="range"] {
+  --slider-track-size: 0.3rem;
+  --slider-thumb-size: 1rem;
+  --slider-track-radius: 999px;
+  --slider-thumb-radius: 50%;
+  --slider-track-color: #5f6b80;
+  --slider-fill-color: #d7e1f0;
+  --slider-thumb-color: var(--ink);
+  --slider-direction: to right;
+
+  --attr-min: 0;
+  --attr-max: 1;
+  --control-value: 0.5;
+  --slider-progress: calc((var(--control-value) - var(--attr-min)) / (var(--attr-max) - var(--attr-min)) * 100%);
+
+  appearance: none;
+  -webkit-appearance: none;
+  inline-size: 100%;
+  block-size: 2rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.param input[type="range"]::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: linear-gradient(
+    var(--slider-direction),
+    var(--slider-fill-color) var(--slider-progress),
+    var(--slider-track-color) var(--slider-progress)
+  );
+}
+
+.param input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  border: 0;
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+}
+
+.param input[type="range"]::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-track-color);
+}
+
+.param input[type="range"]::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-fill-color);
+}
+
+.param input[type="range"]::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border: 0;
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+}
+
+.param input[type="range"]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
 }
 
 .segmented {
@@ -226,6 +507,18 @@ button { cursor: pointer; }
   background: var(--surface-2);
   border: 1px solid var(--line);
   border-radius: 12px;
+}
+
+.segmented-small {
+  padding: 2px;
+  border-radius: 9px;
+}
+
+.segmented-small .seg-option span {
+  min-height: 30px;
+  padding: 0 14px;
+  border-radius: 7px;
+  font: 600 0.74rem/1 var(--font-mono);
 }
 
 .seg-option {
@@ -297,6 +590,23 @@ button { cursor: pointer; }
 
 .btn:active { transform: translateY(1px); }
 .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.btn:disabled:hover {
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+}
+
+.btn-small {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  font-size: 0.74rem;
+}
 
 .btn.primary {
   background: var(--ink);
@@ -430,6 +740,16 @@ button { cursor: pointer; }
   outline-offset: 4px;
 }
 
+@media (max-width: 960px) {
+  .stage {
+    grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+    gap: 24px;
+    padding: 22px;
+  }
+
+  .palette-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 @media (max-width: 700px) {
   .stage {
     display: flex;
@@ -440,7 +760,7 @@ button { cursor: pointer; }
     border-radius: 22px;
   }
 
-  .preview-column { align-items: center; }
+  .preview-column { position: static; align-items: center; }
   .preview-frame { width: min(260px, 76vw); }
   .controls { width: 100%; }
 
@@ -450,12 +770,18 @@ button { cursor: pointer; }
   }
 }
 
+@media (max-width: 560px) {
+  .params-grid { grid-template-columns: 1fr; }
+  .palette-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @media (max-width: 480px) {
   .page { padding: 20px 16px 36px; }
   .masthead { margin-bottom: 18px; }
   .masthead-note { display: none; }
   .seed-row input { height: 42px; }
   .btn { min-height: 42px; }
+  .btn-small { min-height: 32px; }
   .seg-option span { padding: 0 11px; }
   .tile { gap: 4px; }
   .tile-art { border-radius: 24%; }
@@ -476,7 +802,7 @@ button { cursor: pointer; }
     <header class="masthead">
       <div>
         <h1>Mesh foundry</h1>
-        <p class="lede">Seed-drawn gradient avatars. Each seed chooses one of two fields — Drift or Facet — a four-colour duotone palette pairing two hues, and its own flow, from soft bands to sharp convergences. Same seed, same look.</p>
+        <p class="lede">Seed-drawn gradient avatars. Each seed chooses a field — Drift or Facet — a four-colour palette and its own flow, from soft bands to sharp convergences. Tweak any seeded parameter below, or pick from all 20 palettes.</p>
       </div>
       <p class="masthead-note">drawn locally · 1024 px png</p>
     </header>
@@ -500,13 +826,32 @@ button { cursor: pointer; }
           </div>
 
           <div class="field">
-            <span class="field-label" id="palette-label">Palette</span>
-            <div class="palette-readout" aria-labelledby="palette-label">
-              <span id="palette-dot" class="palette-dot" aria-hidden="true"></span>
-              <span id="palette-name" class="palette-name"></span>
-              <span class="palette-hint">picked by seed</span>
+            <div class="field-head">
+              <span class="field-label" id="field-label">Field</span>
+              <span class="source-chip" id="field-source">seed</span>
+            </div>
+            <div id="fields" class="segmented" role="radiogroup" aria-labelledby="field-label"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <span class="field-label" id="palette-label">Palette</span>
+              <span class="field-meta">
+                <span id="palette-current" class="palette-current"></span>
+                <span class="source-chip" id="palette-source">seed</span>
+              </span>
+            </div>
+            <div id="palettes" class="palette-grid" role="radiogroup" aria-labelledby="palette-label"></div>
+          </div>
+
+          <div class="params-head">
+            <h2>Parameters</h2>
+            <div class="params-actions">
+              <span id="override-count" class="source-chip is-tweaked" hidden></span>
+              <button id="reset-params" class="btn btn-small" type="button" disabled>Reset to seed</button>
             </div>
           </div>
+          <div id="params" class="params"></div>
 
           <fieldset class="fieldset">
             <legend>Shape</legend>
@@ -534,275 +879,87 @@ button { cursor: pointer; }
     </main>
   </div>
 
+  <script src="./core.js"></script>
+
   <script>
-// Procedural mesh-gradient avatars. Every seed picks a field, a palette and a flow.
+(() => {
+// Canvas rendering for the lab preview, export and variants; the seed math lives in core.js.
+const { TAU, clamp, litColor, makeRng, PALETTES, FIELDS, buildParams } = globalThis.MeshFoundry;
 
-const TAU = Math.PI * 2;
+const state = { seed: "hello", shape: "rounded", overrides: {} };
+const SHELF_SIZE = 16;
+const PREVIEW_SIZE = 720;
+const PREVIEW_FIELD_RES = 288;
+const PREVIEW_DRAFT_FIELD_RES = 144;
+const TILE_SIZE = 240;
+const TILE_FIELD_RES = 112;
+const EXPORT_SIZE = 1024;
+const EXPORT_FIELD_RES = 512;
 
-const SHAPES = [
-  { id: "rounded", label: "Rounded" },
-  { id: "circle", label: "Circle" },
-  { id: "square", label: "Square" }
+const PARAM_GROUPS = [
+  {
+    id: "warp",
+    title: "Warp & phases",
+    params: [
+      { key: "angle", label: "angle", min: 0, max: TAU, step: 0.01, format: "angle", note: "rotation" },
+      { key: "p1", label: "p1", min: 0, max: TAU, step: 0.01, format: "angle", note: "phase" },
+      { key: "p2", label: "p2", min: 0, max: TAU, step: 0.01, format: "angle", note: "phase" },
+      { key: "p3", label: "p3", min: 0, max: TAU, step: 0.01, format: "angle", note: "phase" },
+      { key: "f1", label: "f1", min: 0, max: 1.5, step: 0.01, format: "decimal", note: "frequency" },
+      { key: "f2", label: "f2", min: 0, max: 1.5, step: 0.01, format: "decimal", note: "frequency" },
+      { key: "amp", label: "amp", min: 0, max: 0.3, step: 0.001, format: "amp", note: "warp amplitude" }
+    ]
+  },
+  {
+    id: "field",
+    title: "Field response",
+    params: [
+      { key: "shift", label: "shift", min: 0, max: 1, step: 0.01, format: "decimal", note: "bands & light" },
+      { key: "sharp", label: "sharp", min: 0, max: 1, step: 0.01, format: "decimal", note: "ridge & pinch" },
+      { key: "ridgePhase", label: "ridgePhase", min: 0, max: 1, step: 0.01, format: "decimal", note: "Drift seam" },
+      { key: "flip", label: "flip", kind: "toggle", note: "Facet nodes" },
+      { key: "focusX", label: "focusX", min: 0, max: 1, step: 0.01, format: "decimal", note: "Facet pinch" },
+      { key: "focusY", label: "focusY", min: 0, max: 1, step: 0.01, format: "decimal", note: "Facet pinch" }
+    ]
+  }
 ];
+const PARAM_DEFS = PARAM_GROUPS.flatMap((group) => group.params);
 
-const FIELDS = [
-  { id: "drift", name: "Drift" },
-  { id: "facet", name: "Facet" }
-];
+const previewCanvas = document.getElementById("preview");
+const captionEl = document.getElementById("caption");
+const seedInput = document.getElementById("seed");
+const shuffleBtn = document.getElementById("shuffle");
+const fieldSourceEl = document.getElementById("field-source");
+const fieldsEl = document.getElementById("fields");
+const paletteCurrentEl = document.getElementById("palette-current");
+const paletteSourceEl = document.getElementById("palette-source");
+const palettesEl = document.getElementById("palettes");
+const paramsEl = document.getElementById("params");
+const overrideCountEl = document.getElementById("override-count");
+const resetParamsBtn = document.getElementById("reset-params");
+const shapesEl = document.getElementById("shapes");
+const statusEl = document.getElementById("status");
+const pngBtn = document.getElementById("download-png");
+const copyBtn = document.getElementById("copy-seed");
+const shelfEl = document.getElementById("shelf");
+const shuffleGridBtn = document.getElementById("shuffle-grid");
 
-// Four stops each: two shades of each of two hues, with muted ends and richer centres.
-// Every pair stays at least analogous on the colour wheel; no monochrome ramps.
-const PALETTES = [
-  { name: "Blue & Green", stops: ["#1f3a5b", "#3b82c4", "#4da881", "#bfdfcc"] },
-  { name: "Indigo & Sky", stops: ["#2c3050", "#5a62bf", "#5aa7de", "#c3d9ec"] },
-  { name: "Teal & Gold", stops: ["#203b3f", "#2d9294", "#d5a354", "#e9d9b5"] },
-  { name: "Amber & Crimson", stops: ["#4a2536", "#b5455c", "#e5905a", "#f1d0b3"] },
-  { name: "Violet & Rose", stops: ["#3b2f5c", "#7a68c7", "#c9789d", "#efc3cf"] },
-  { name: "Purple & Gold", stops: ["#3c2b4f", "#7e59b8", "#d9a356", "#f0d7a7"] },
-  { name: "Olive & Sage", stops: ["#3b3b2a", "#80873e", "#8fb38c", "#c5dcc3"] },
-  { name: "Navy & Orange", stops: ["#29384a", "#3f7cc4", "#e28a52", "#f0cfb2"] },
-  { name: "Magenta & Coral", stops: ["#45283f", "#ab4b84", "#e07e72", "#f0c0ac"] },
-  { name: "Burgundy & Slate", stops: ["#442a3a", "#a84658", "#5478a8", "#c8d2df"] },
-  { name: "Ultraviolet & Pink", stops: ["#2d2c4e", "#6a57c8", "#c87aa8", "#ecd0dc"] },
-  { name: "Plum & Sakura", stops: ["#463442", "#a85c7b", "#e59da9", "#f3d3c6"] },
-  { name: "Bright Red & Coral", stops: ["#4d161d", "#e0343f", "#ff7a59", "#ffd0bd"] },
-  { name: "Bright Orange & Amber", stops: ["#52260e", "#e86614", "#ff9e3d", "#ffe0a6"] },
-  { name: "Charcoal & Ice", stops: ["#181b1f", "#3f4a54", "#8fb4c7", "#dceaf0"] },
-  { name: "Electric Blue & Cyan", stops: ["#11294a", "#1f6ee0", "#2ec4e6", "#c9f2fa"] },
-  { name: "Emerald & Lime", stops: ["#113a2c", "#1c9a5f", "#7ed957", "#d9f5b0"] },
-  { name: "Hot Pink & Peach", stops: ["#4b1438", "#e0368f", "#ff8b6b", "#ffd2ba"] },
-  { name: "Sunflower & Terracotta", stops: ["#4d3310", "#e0a316", "#d96834", "#f7d7a3"] },
-  { name: "Cobalt & Violet", stops: ["#1c2750", "#3d63d9", "#a478e8", "#e3d4f7"] }
-].map((palette) => ({
-  ...palette,
-  rgb: palette.stops.map(hexToRgb)
-}));
-
-function hexToRgb(hex) {
-  const value = parseInt(hex.slice(1), 16);
-  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
-}
-
-function hashSeed(text) {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-function makeRng(seed) {
-  let a = hashSeed(seed) || 1;
-  return function () {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function clamp(value, min, max) {
-  return value < min ? min : value > max ? max : value;
-}
-
-function smooth(t) {
-  return t * t * (3 - 2 * t);
-}
-
-function mixColor(a, b, t) {
-  return [
-    a[0] + (b[0] - a[0]) * t,
-    a[1] + (b[1] - a[1]) * t,
-    a[2] + (b[2] - a[2]) * t
-  ];
-}
-
-function sampleStops(rgb, t) {
-  const value = clamp(t, 0, 1);
-  const scaled = value * (rgb.length - 1);
-  const index = Math.min(rgb.length - 2, Math.floor(scaled));
-  const f = smooth(scaled - index);
-  const a = rgb[index];
-  const b = rgb[index + 1];
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
-}
-
-function fieldForSeed(seed) {
-  const rng = makeRng(`${seed}::field`);
-  return FIELDS[Math.floor(rng() * FIELDS.length)];
-}
-
-function paletteForSeed(seed) {
-  const rng = makeRng(`${seed}::palette`);
-  return PALETTES[Math.floor(rng() * PALETTES.length)];
-}
-
-function describeSeed(seed) {
-  return { field: fieldForSeed(seed), palette: paletteForSeed(seed) };
-}
-
-function buildParams(seed) {
-  const field = fieldForSeed(seed);
-  const palette = paletteForSeed(seed);
-  const rng = makeRng(`${seed}::params::${field.id}`);
-
-  const params = {
-    field,
-    palette,
-    angle: rng() * TAU,
-    p1: rng() * TAU,
-    p2: rng() * TAU,
-    p3: rng() * TAU,
-    f1: 0.42 + rng() * 0.3,
-    f2: 0.4 + rng() * 0.3,
-    amp: 0.06 + rng() * 0.07,
-    shift: rng(),
-    flip: rng() < 0.5 ? -1 : 1,
-    ridgePhase: rng(),
-    sharp: rng() < 0.5 ? 0 : 0.55 + rng() * 0.45,
-    focusX: 0.3 + rng() * 0.4,
-    focusY: 0.3 + rng() * 0.4
-  };
-
-  if (field.id === "facet") params.nodes = buildFacetNodes(palette.rgb, params);
-
-  return params;
-}
-
-function buildFacetNodes(rgb, params) {
-  const angle = params.angle * 0.3;
-  const ax = Math.cos(angle);
-  const ay = Math.sin(angle);
-  const sharp = params.sharp;
-  const nodes = new Array(9);
-
-  for (let j = 0; j < 3; j++) {
-    for (let i = 0; i < 3; i++) {
-      const x = i / 2 - 0.5;
-      const y = j / 2 - 0.5;
-      let d = x * ax + y * ay;
-      if (params.flip < 0) d = -d;
-      const wave = Math.sin(TAU * (x * 0.5 - y * 0.4) + params.p1);
-      let t = 0.5 + d * (0.95 + sharp * 0.25) + 0.08 * wave;
-
-      if (sharp > 0) {
-        const ridge = Math.cos(TAU * (x * 0.36 + y * 0.56) + params.p2);
-        const ripple = Math.sin(TAU * (x * 0.66 - y * 0.28) + params.p3);
-        t = 0.5 + (t - 0.5) * (1 + sharp * 0.45) + sharp * (0.23 * ridge + 0.15 * ripple);
-      }
-
-      nodes[j * 3 + i] = sampleStops(rgb, clamp(t, 0, 1));
-    }
-  }
-
-  return nodes;
-}
-
-function warp(params, u, v) {
-  const ca = Math.cos(params.angle);
-  const sa = Math.sin(params.angle);
-  const x = (u - 0.5) * ca - (v - 0.5) * sa + 0.5;
-  const y = (u - 0.5) * sa + (v - 0.5) * ca + 0.5;
-  const wx =
-    x +
-    params.amp * Math.sin(TAU * (y * params.f1) + params.p1) +
-    params.amp * 0.4 * Math.cos(TAU * (x * params.f2) + params.p2);
-  const wy =
-    y +
-    params.amp * Math.cos(TAU * (x * params.f1) + params.p2) +
-    params.amp * 0.4 * Math.sin(TAU * (y * params.f2) + params.p3);
-  return [wx, wy];
-}
-
-function colorAt(params, u, v) {
-  const rgb = params.palette.rgb;
-  const [wx, wy] = warp(params, u, v);
-
-  if (params.field.id === "drift") {
-    const t1 =
-      0.5 +
-      0.44 *
-        Math.sin(
-          TAU * (wx * 0.62 + wy * 0.42 + params.shift * 0.2) +
-            params.p1 +
-            0.24 * Math.sin(TAU * (wy * 0.5) + params.p2)
-        );
-    const t2 =
-      0.5 +
-      0.4 *
-        Math.sin(
-          TAU * (-wx * 0.34 + wy * 0.6 + params.shift * 0.15) +
-            params.p3 +
-            0.2 * Math.cos(TAU * (wx * 0.45) + params.p1)
-        );
-    const softWeight = clamp(0.18 + 0.16 * Math.sin(TAU * (wx * 0.45 + wy * 0.38) + params.p2), 0, 0.42);
-    if (params.sharp === 0) return mixColor(sampleStops(rgb, t1), sampleStops(rgb, t2), softWeight);
-
-    const seam = Math.sin(
-      TAU * (wx * 0.55 - wy * 0.36 + params.ridgePhase) +
-        0.35 * Math.sin(TAU * wy * params.f2 + params.p3)
-    );
-    const gate = 0.5 + 0.5 * Math.tanh(seam * (1.5 + params.sharp * 3.5));
-    const crispWeight = 0.03 + gate * 0.68;
-    const weight = softWeight + params.sharp * (crispWeight - softWeight);
-    return mixColor(sampleStops(rgb, t1), sampleStops(rgb, t2), clamp(weight, 0, 0.71));
-  }
-
-  // facet: 3×3 control points, bilinear planes (triangulated when sharp)
-  const z = 0.06;
-  let x = clamp((wx - z) / (1 - 2 * z), 0, 1);
-  let y = clamp((wy - z) / (1 - 2 * z), 0, 1);
-  if (params.sharp > 0) {
-    const dx = x - params.focusX;
-    const dy = y - params.focusY;
-    const d = Math.hypot(dx, dy);
-    if (d > 1e-4) {
-      const pinched = Math.pow(d, 1 / (1 + params.sharp * 0.75));
-      const scale = (d + params.sharp * (pinched - d)) / d;
-      x = clamp(params.focusX + dx * scale, 0, 1);
-      y = clamp(params.focusY + dy * scale, 0, 1);
-    }
-  }
-  const gx = x * 2;
-  const gy = y * 2;
-  const ix = Math.min(1, Math.floor(gx));
-  const iy = Math.min(1, Math.floor(gy));
-  const fx = gx - ix;
-  const fy = gy - iy;
-  const i00 = iy * 3 + ix;
-  const i10 = i00 + 1;
-  const i01 = i00 + 3;
-  const i11 = i01 + 1;
-  const nodes = params.nodes;
-  const top = mixColor(nodes[i00], nodes[i10], fx);
-  const bottom = mixColor(nodes[i01], nodes[i11], fx);
-  const soft = mixColor(top, bottom, fy);
-  if (params.sharp === 0) return soft;
-
-  let a; let b; let c; let wa; let wb; let wc;
-  if (fx >= fy) {
-    a = nodes[i00]; b = nodes[i10]; c = nodes[i11];
-    wa = 1 - fx; wb = fx - fy; wc = fy;
-  } else {
-    a = nodes[i00]; b = nodes[i01]; c = nodes[i11];
-    wa = 1 - fy; wb = fy - fx; wc = fx;
-  }
-  const crisp = [
-    a[0] * wa + b[0] * wb + c[0] * wc,
-    a[1] * wa + b[1] * wb + c[1] * wc,
-    a[2] * wa + b[2] * wb + c[2] * wc
-  ];
-  return mixColor(soft, crisp, params.sharp);
-}
+const fieldRadios = new Map();
+const paletteRadios = new Map();
+const paramControls = new Map();
+const grainCache = new Map();
+let seedBase = buildParams(state.seed);
+let shelfSeeds = [];
+let previewFrame = 0;
+let previewTimer = 0;
+let previewFieldRes = PREVIEW_FIELD_RES;
 
 function traceRoundedRect(ctx, x, y, width, height, radius) {
   const r = Math.min(radius, width / 2, height / 2);
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + width, y, x + width, y + height, r);
   ctx.arcTo(x + width, y + height, x, y + height, r);
-  ctx.arcTo(x, y + height, x, y, r);
+  ctx.arcTo(x, y + height, x, y + height, r);
   ctx.arcTo(x, y, x + width, y, r);
   ctx.closePath();
 }
@@ -820,26 +977,13 @@ function traceShape(ctx, size, shape) {
   }
 }
 
-function drawLighting(ctx, size, params) {
-  const hx = (0.22 + 0.26 * params.shift) * size;
-  const hy = (0.18 + 0.22 * (0.5 + 0.5 * Math.cos(params.p1))) * size;
-
-  let gradient = ctx.createRadialGradient(hx, hy, 0, hx, hy, size * 0.78);
-  gradient.addColorStop(0, "rgba(255,255,255,0.16)");
-  gradient.addColorStop(0.45, "rgba(255,255,255,0.035)");
-  gradient.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, size, size);
-
-  gradient = ctx.createLinearGradient(0, 0, size, size);
-  gradient.addColorStop(0, "rgba(0,0,0,0)");
-  gradient.addColorStop(0.72, "rgba(0,0,0,0.025)");
-  gradient.addColorStop(1, "rgba(0,0,0,0.18)");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, size, size);
-}
-
-function drawGrain(ctx, size, seed) {
+function grainTile(seed) {
+  const cached = grainCache.get(seed);
+  if (cached) {
+    grainCache.delete(seed);
+    grainCache.set(seed, cached);
+    return cached;
+  }
   const tile = document.createElement("canvas");
   tile.width = 128;
   tile.height = 128;
@@ -858,21 +1002,23 @@ function drawGrain(ctx, size, seed) {
   }
 
   tileCtx.putImageData(image, 0, 0);
+  grainCache.set(seed, tile);
+  if (grainCache.size > 32) grainCache.delete(grainCache.keys().next().value);
+  return tile;
+}
 
+function drawGrain(ctx, size, seed) {
   ctx.save();
   ctx.globalCompositeOperation = "overlay";
   ctx.globalAlpha = 0.38;
-  ctx.fillStyle = ctx.createPattern(tile, "repeat");
+  ctx.fillStyle = ctx.createPattern(grainTile(seed), "repeat");
   ctx.fillRect(0, 0, size, size);
   ctx.restore();
 }
 
 function renderAvatar(canvas, options) {
-  const seed = String((options && options.seed) || "seed");
-  const shape = (options && options.shape) || "rounded";
-  const size = (options && options.size) || 720;
-  const fieldRes = (options && options.fieldRes) || (size <= 260 ? 112 : size <= 700 ? 288 : 512);
-  const params = buildParams(seed);
+  const { params, seed = "seed", shape = "rounded", size = 720, fieldRes: requestedFieldRes } = options;
+  const fieldRes = requestedFieldRes || (size <= 260 ? 112 : size <= 700 ? 288 : 512);
 
   const fieldCanvas = document.createElement("canvas");
   fieldCanvas.width = fieldRes;
@@ -886,7 +1032,7 @@ function renderAvatar(canvas, options) {
     const v = (y + 0.5) / fieldRes;
     for (let x = 0; x < fieldRes; x++) {
       const u = (x + 0.5) / fieldRes;
-      const color = colorAt(params, u, v);
+      const color = litColor(params, u, v);
       data[offset] = clamp(color[0], 0, 255);
       data[offset + 1] = clamp(color[1], 0, 255);
       data[offset + 2] = clamp(color[2], 0, 255);
@@ -907,64 +1053,345 @@ function renderAvatar(canvas, options) {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(fieldCanvas, 0, 0, size, size);
-  drawLighting(ctx, size, params);
-  drawGrain(ctx, size, seed);
+  drawGrain(ctx, size, String(seed));
   ctx.restore();
-
-  return params;
-}
-  </script>
-
-  <script>
-// Page state and UI wiring.
-
-const state = { seed: "hello", shape: "rounded" };
-const SHELF_SIZE = 16;
-const PREVIEW_SIZE = 720;
-const PREVIEW_FIELD_RES = 288;
-const TILE_SIZE = 240;
-const TILE_FIELD_RES = 112;
-const EXPORT_SIZE = 1024;
-const EXPORT_FIELD_RES = 512;
-
-const previewCanvas = document.getElementById("preview");
-const captionEl = document.getElementById("caption");
-const seedInput = document.getElementById("seed");
-const shuffleBtn = document.getElementById("shuffle");
-const paletteDotEl = document.getElementById("palette-dot");
-const paletteNameEl = document.getElementById("palette-name");
-const shapesEl = document.getElementById("shapes");
-const statusEl = document.getElementById("status");
-const pngBtn = document.getElementById("download-png");
-const copyBtn = document.getElementById("copy-seed");
-const shelfEl = document.getElementById("shelf");
-const shuffleGridBtn = document.getElementById("shuffle-grid");
-
-let shelfSeeds = [];
-
-function paletteSwatch(palette) {
-  const step = 100 / palette.stops.length;
-  const parts = palette.stops.map(
-    (stop, index) => `${stop} ${index * step}% ${(index + 1) * step}%`
-  );
-  return `conic-gradient(from 210deg, ${parts.join(", ")})`;
 }
 
-function renderStage() {
+function formatParam(def, value) {
+  if (def.format === "angle") return `${value.toFixed(2)} rad · ${Math.round((value * 180) / Math.PI)}°`;
+  if (def.format === "amp") return value.toFixed(3);
+  if (def.format === "decimal") return value.toFixed(2);
+  return value < 0 ? "−1" : "1";
+}
+
+function isOverridden(key) {
+  return Object.prototype.hasOwnProperty.call(state.overrides, key);
+}
+
+function setOverride(key, value) {
+  if (Object.is(seedBase[key], value)) delete state.overrides[key];
+  else state.overrides[key] = value;
+}
+
+function paletteGradient(palette) {
+  return `linear-gradient(90deg, ${palette.stops.join(", ")})`;
+}
+
+function renderFields() {
+  for (const field of FIELDS) {
+    const option = document.createElement("label");
+    option.className = "seg-option";
+
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "field";
+    input.value = field.id;
+    input.setAttribute("aria-label", `${field.name} field`);
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      if (seedBase.field.id === field.id) delete state.overrides.field;
+      else state.overrides.field = field.id;
+      syncControls();
+      renderStage();
+      setStatus("");
+    });
+
+    const text = document.createElement("span");
+    text.textContent = field.name;
+
+    option.append(input, text);
+    fieldsEl.append(option);
+    fieldRadios.set(field.id, input);
+  }
+}
+
+function renderPalettes() {
+  for (const palette of PALETTES) {
+    const option = document.createElement("label");
+    option.className = "palette-option";
+
+    option.title = palette.name;
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "palette";
+    input.value = palette.name;
+    input.setAttribute("aria-label", palette.name);
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      if (seedBase.palette.name === palette.name) delete state.overrides.palette;
+      else state.overrides.palette = palette.name;
+      syncControls();
+      renderStage();
+      setStatus("");
+    });
+
+    const card = document.createElement("span");
+    card.className = "palette-card";
+
+    const bar = document.createElement("span");
+    bar.className = "palette-bar";
+    bar.style.background = paletteGradient(palette);
+    bar.setAttribute("aria-hidden", "true");
+
+    const name = document.createElement("span");
+    name.className = "palette-option-name";
+    name.textContent = palette.name;
+
+    const check = document.createElement("span");
+    check.className = "palette-check";
+    check.textContent = "✓";
+    check.setAttribute("aria-hidden", "true");
+
+    card.append(bar, name, check);
+    option.append(input, card);
+    palettesEl.append(option);
+    paletteRadios.set(palette.name, input);
+  }
+}
+
+function buildParamRow(def) {
+  const row = document.createElement("div");
+  row.className = "param";
+  row.dataset.param = def.key;
+
+  const head = document.createElement("div");
+  head.className = "param-head";
+  const inputId = `param-${def.key}`;
+
+  const label = document.createElement(def.kind === "toggle" ? "span" : "label");
+  label.className = "param-name";
+  if (def.kind === "toggle") label.id = `${inputId}-label`;
+  else label.htmlFor = inputId;
+  label.textContent = def.label;
+
+  if (def.note) {
+    const note = document.createElement("span");
+    note.className = "param-note";
+    note.textContent = def.note;
+    label.append(" ", note);
+  }
+
+  const readout = document.createElement("span");
+  readout.className = "param-readout";
+
+  const output = document.createElement("output");
+  output.className = "param-output";
+  if (def.kind !== "toggle") output.htmlFor = inputId;
+
+  const reset = document.createElement("button");
+  reset.type = "button";
+  reset.className = "param-reset";
+  reset.textContent = "↺";
+  reset.title = "Reset to seed";
+  reset.setAttribute("aria-label", `Reset ${def.label} to seed`);
+  reset.hidden = true;
+  reset.addEventListener("click", () => {
+    delete state.overrides[def.key];
+    syncControls();
+    scheduleRender();
+    setStatus(`${def.label} reset to seed.`);
+  });
+
+  readout.append(output, reset);
+  head.append(label, readout);
+  row.append(head);
+
+  if (def.kind === "toggle") {
+    const seg = document.createElement("div");
+    seg.className = "segmented segmented-small";
+    seg.setAttribute("role", "radiogroup");
+    seg.setAttribute("aria-labelledby", `${inputId}-label`);
+    const inputs = [];
+
+    for (const raw of ["-1", "1"]) {
+      const option = document.createElement("label");
+      option.className = "seg-option";
+
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = inputId;
+      input.value = raw;
+      input.setAttribute("aria-label", `${def.label} ${raw}`);
+      input.addEventListener("change", () => {
+        if (!input.checked) return;
+        setOverride(def.key, Number(raw));
+        refreshParamRow(def.key);
+        refreshOverrideMeta();
+        scheduleRender();
+      });
+
+      const text = document.createElement("span");
+      text.textContent = raw === "-1" ? "−1" : "1";
+      option.append(input, text);
+      seg.append(option);
+      inputs.push(input);
+    }
+
+    row.append(seg);
+    paramControls.set(def.key, { row, inputs, output, reset, def });
+    return row;
+  }
+
+  const input = document.createElement("input");
+  input.type = "range";
+  input.id = inputId;
+  input.min = String(def.min);
+  input.max = String(def.max);
+  input.step = String(def.step);
+  input.addEventListener("input", () => {
+    const value = Number(input.value);
+    setOverride(def.key, value);
+    refreshParamRow(def.key);
+    refreshOverrideMeta();
+    scheduleDraftRender();
+  });
+  row.append(input);
+  paramControls.set(def.key, { row, input, output, reset, def });
+  return row;
+}
+
+function renderParams() {
+  for (const group of PARAM_GROUPS) {
+    const section = document.createElement("section");
+    section.className = "param-group";
+    section.setAttribute("aria-labelledby", `param-group-${group.id}`);
+
+    const heading = document.createElement("h3");
+    heading.id = `param-group-${group.id}`;
+    heading.textContent = group.title;
+
+    const grid = document.createElement("div");
+    grid.className = "params-grid";
+    for (const def of group.params) grid.append(buildParamRow(def));
+
+    section.append(heading, grid);
+    paramsEl.append(section);
+  }
+}
+
+function renderShapes() {
+  for (const shape of [
+    { id: "rounded", label: "Rounded" },
+    { id: "circle", label: "Circle" },
+    { id: "square", label: "Square" }
+  ]) {
+    const label = document.createElement("label");
+    label.className = "seg-option";
+
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "shape";
+    input.value = shape.id;
+    input.checked = shape.id === state.shape;
+    input.setAttribute("aria-label", `${shape.label} shape`);
+
+    const text = document.createElement("span");
+    text.textContent = shape.label;
+
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      state.shape = shape.id;
+      renderStage();
+      renderShelf();
+    });
+
+    label.append(input, text);
+    shapesEl.append(label);
+  }
+}
+
+function refreshParamRow(key) {
+  const control = paramControls.get(key);
+  if (!control) return;
+  const { row, input, inputs, output, reset, def } = control;
+  let value;
+  if (input) {
+    value = Number(input.value);
+    input.style.setProperty("--control-value", input.value);
+    input.setAttribute("aria-valuetext", formatParam(def, value));
+  } else {
+    const checked = inputs.find((item) => item.checked);
+    value = checked ? Number(checked.value) : seedBase[key];
+  }
+  output.textContent = formatParam(def, value);
+  const overridden = isOverridden(key);
+  reset.hidden = !overridden;
+  row.classList.toggle("is-tweaked", overridden);
+}
+
+function refreshOverrideMeta() {
+  const count = Object.keys(state.overrides).length;
+  overrideCountEl.hidden = count === 0;
+  overrideCountEl.textContent = `${count} tweak${count === 1 ? "" : "s"}`;
+  resetParamsBtn.disabled = count === 0;
+}
+
+function syncControls() {
+  const current = buildParams(state.seed, state.overrides);
+
+  for (const field of FIELDS) fieldRadios.get(field.id).checked = current.field.id === field.id;
+  for (const palette of PALETTES) paletteRadios.get(palette.name).checked = current.palette.name === palette.name;
+
+  fieldSourceEl.textContent = state.overrides.field ? "tweaked" : "seed";
+  fieldSourceEl.classList.toggle("is-tweaked", Boolean(state.overrides.field));
+  paletteCurrentEl.textContent = current.palette.name;
+  paletteSourceEl.textContent = state.overrides.palette ? "tweaked" : "seed";
+  paletteSourceEl.classList.toggle("is-tweaked", Boolean(state.overrides.palette));
+
+  for (const def of PARAM_DEFS) {
+    const control = paramControls.get(def.key);
+    const value = current[def.key];
+    if (control.input) {
+      control.input.value = String(value);
+      control.input.style.setProperty("--attr-min", control.input.min);
+      control.input.style.setProperty("--attr-max", control.input.max);
+      control.input.style.setProperty("--control-value", control.input.value);
+      control.input.setAttribute("aria-valuetext", formatParam(def, value));
+    } else {
+      for (const input of control.inputs) input.checked = Number(input.value) === value;
+    }
+    control.output.textContent = formatParam(def, value);
+    const overridden = isOverridden(def.key);
+    control.reset.hidden = !overridden;
+    control.row.classList.toggle("is-tweaked", overridden);
+  }
+
+  refreshOverrideMeta();
+}
+
+function scheduleRender() {
+  if (previewFrame) return;
+  previewFrame = requestAnimationFrame(() => {
+    previewFrame = 0;
+    renderStage(previewFieldRes);
+  });
+}
+
+function scheduleDraftRender() {
+  previewFieldRes = PREVIEW_DRAFT_FIELD_RES;
+  if (previewTimer) clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => {
+    previewTimer = 0;
+    previewFieldRes = PREVIEW_FIELD_RES;
+    scheduleRender();
+  }, 140);
+  scheduleRender();
+}
+
+function renderStage(fieldRes = PREVIEW_FIELD_RES) {
   const seed = state.seed || "seed";
-  const info = describeSeed(seed);
-
-  paletteNameEl.textContent = info.palette.name;
-  paletteDotEl.style.background = paletteSwatch(info.palette);
+  const params = buildParams(seed, state.overrides);
+  const tweaked = Object.keys(state.overrides).length > 0;
 
   renderAvatar(previewCanvas, {
+    params,
     seed,
     shape: state.shape,
     size: PREVIEW_SIZE,
-    fieldRes: PREVIEW_FIELD_RES
+    fieldRes
   });
-  previewCanvas.setAttribute("aria-label", `${info.field.name} gradient avatar with seed ${seed}`);
-  captionEl.textContent = `${info.field.name} · “${seed}”`;
+  previewCanvas.setAttribute("aria-label", `${params.field.name} gradient avatar with seed ${seed}${tweaked ? " and manual tweaks" : ""}`);
+  captionEl.textContent = `${params.field.name} · “${seed}”${tweaked ? " · tweaked" : ""}`;
 }
 
 function updateShelfSelection() {
@@ -978,12 +1405,6 @@ function updateShelfSelection() {
 
 function setStatus(message) {
   statusEl.textContent = message;
-}
-
-function update() {
-  setStatus("");
-  renderStage();
-  updateShelfSelection();
 }
 
 function randomSeed() {
@@ -1009,12 +1430,12 @@ function renderShelf() {
   shelfEl.textContent = "";
 
   for (const seed of shelfSeeds) {
-    const info = describeSeed(seed);
+    const params = buildParams(seed);
     const tile = document.createElement("button");
     tile.type = "button";
     tile.className = "tile";
     tile.dataset.seed = seed;
-    tile.setAttribute("aria-label", `Load ${info.field.name} gradient avatar, seed ${seed}`);
+    tile.setAttribute("aria-label", `Load ${params.field.name} gradient avatar, seed ${seed}`);
 
     const art = document.createElement("span");
     art.className = "tile-art";
@@ -1022,6 +1443,7 @@ function renderShelf() {
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
     renderAvatar(canvas, {
+      params,
       seed,
       shape: state.shape,
       size: TILE_SIZE,
@@ -1031,7 +1453,7 @@ function renderShelf() {
 
     const name = document.createElement("span");
     name.className = "tile-name";
-    name.textContent = info.field.name;
+    name.textContent = params.field.name;
 
     const seedLabel = document.createElement("span");
     seedLabel.className = "tile-seed";
@@ -1040,8 +1462,8 @@ function renderShelf() {
     tile.append(art, name, seedLabel);
     tile.addEventListener("click", () => {
       seedInput.value = seed;
-      state.seed = seed;
-      update();
+      resetSeed(seed);
+      renderStage();
     });
 
     shelfEl.append(tile);
@@ -1057,8 +1479,9 @@ function safeFileName(ext) {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 24) || "seed";
-  const field = describeSeed(state.seed || "seed").field.id;
-  return `mesh-${field}-${seed}.${ext}`;
+  const params = buildParams(state.seed || "seed", state.overrides);
+  const tweaked = Object.keys(state.overrides).length > 0 ? "-tweaked" : "";
+  return `mesh-${params.field.id}-${seed}${tweaked}.${ext}`;
 }
 
 function triggerDownload(blob, name) {
@@ -1072,46 +1495,38 @@ function triggerDownload(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-SHAPES.forEach((shape) => {
-  const label = document.createElement("label");
-  label.className = "seg-option";
-
-  const input = document.createElement("input");
-  input.type = "radio";
-  input.name = "shape";
-  input.value = shape.id;
-  input.checked = shape.id === state.shape;
-  input.setAttribute("aria-label", `${shape.label} shape`);
-
-  const text = document.createElement("span");
-  text.textContent = shape.label;
-
-  input.addEventListener("change", () => {
-    if (!input.checked) return;
-    state.shape = shape.id;
-    update();
-    renderShelf();
-  });
-
-  label.append(input, text);
-  shapesEl.append(label);
-});
+function resetSeed(seed) {
+  state.seed = seed || "seed";
+  state.overrides = {};
+  seedBase = buildParams(state.seed);
+  syncControls();
+  updateShelfSelection();
+  setStatus("");
+}
 
 seedInput.addEventListener("input", () => {
-  state.seed = seedInput.value.trim() || "seed";
-  update();
+  resetSeed(seedInput.value.trim());
+  scheduleRender();
 });
 
 shuffleBtn.addEventListener("click", () => {
   const next = randomSeed();
   seedInput.value = next;
-  state.seed = next;
-  update();
+  resetSeed(next);
+  scheduleRender();
 });
 
 shuffleGridBtn.addEventListener("click", () => {
   shelfSeeds = makeShelfSeeds();
   renderShelf();
+});
+
+resetParamsBtn.addEventListener("click", () => {
+  if (Object.keys(state.overrides).length === 0) return;
+  state.overrides = {};
+  syncControls();
+  scheduleRender();
+  setStatus("Tweaks reset to seed.");
 });
 
 copyBtn.addEventListener("click", async () => {
@@ -1134,10 +1549,13 @@ copyBtn.addEventListener("click", async () => {
 });
 
 pngBtn.addEventListener("click", () => {
+  const seed = state.seed || "seed";
+  const params = buildParams(seed, state.overrides);
   const name = safeFileName("png");
   const canvas = document.createElement("canvas");
   renderAvatar(canvas, {
-    seed: state.seed || "seed",
+    params,
+    seed,
     shape: state.shape,
     size: EXPORT_SIZE,
     fieldRes: EXPORT_FIELD_RES
@@ -1153,10 +1571,16 @@ pngBtn.addEventListener("click", () => {
   }, "image/png");
 });
 
+renderFields();
+renderPalettes();
+renderParams();
+renderShapes();
+seedInput.value = state.seed;
+syncControls();
 shelfSeeds = makeShelfSeeds();
 renderShelf();
-seedInput.value = state.seed;
 renderStage();
+})();
   </script>
 </body>
 </html>
