@@ -1,9 +1,11 @@
 // Inbox Panel server: listens in the daemon for turn finished / waiting for approval / started running, keeps inbox state and pushes it to every client.
 // Inbox state lives in the plugin's own file; pin/unpin mirror Paseo's workspace pin and the "purge" action archives workspaces in Paseo.
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { actionRpc, stateSubscription, type InboxOp } from "./shared/contract";
+import { actionRpc, stateSubscription, type InboxEntry, type InboxOp, type InboxUpdate } from "./shared/contract";
 import { applyOp, onAttention, onSnoozeTick, onTurnStart } from "./shared/inbox";
+import { clipText, extractLastAssistantMessage, firstParagraph } from "./shared/update";
 import { InboxStore } from "./server/store";
+import { SummaryCoordinator } from "./server/summarize";
 
 interface HookAgent {
   workspaceId: string | null;
@@ -26,19 +28,100 @@ function pinnedFor(op: InboxOp): boolean | null {
 
 export default function contribute(server: PluginServerContext) {
   const store = new InboxStore();
+  const summaries = new SummaryCoordinator();
+  const latestTurn = new Map<string, string>();
   const cleanups: Array<() => void> = [];
 
   cleanups.push(
-    server.addHook("agent.turn.after", async ({ agent, outcome }) => {
+    server.addHook("agent.turn.after", async ({ agent, outcome, turnId }, ctx) => {
       const id = workspaceOf(agent);
       if (!id) return;
       const now = Date.now();
+      if (turnId != null) latestTurn.set(id, turnId);
       if (outcome.kind === "canceled") {
         // Interrupted by you: not marked unread; a queued settle still lands, otherwise it returns to the inbox.
-        store.update([id], (e) => ({ ...e, returnedAt: now }));
+        store.update([id], (e) => {
+          const next: InboxEntry = { ...e, returnedAt: now };
+          if (next.update?.status === "pending" && (turnId == null || next.update.turnId === turnId)) {
+            next.update = undefined;
+          }
+          return next;
+        });
         return;
       }
-      store.update([id], (e) => onAttention(e, outcome.kind === "failed" ? "failed" : "finished", now));
+      if (outcome.kind === "failed") {
+        const errorText = clipText(outcome.error.message || "Turn failed") || "Turn failed";
+        const failedUpdate: InboxUpdate = {
+          turnId: turnId ?? "",
+          status: "error",
+          fallback: errorText,
+          recap: errorText,
+          nextSteps: [],
+          generatedAt: now,
+        };
+        store.update([id], (e) => ({ ...onAttention(e, "failed", now), update: failedUpdate }));
+        return;
+      }
+      let text: string | undefined;
+      if (turnId != null) {
+        try {
+          const page = await ctx.paseo.agents.ref(agent.id).timeline.refetch({
+            direction: "tail",
+            limit: 1,
+            wholeTurns: true,
+          });
+          text = extractLastAssistantMessage(page.entries, turnId);
+        } catch (err) {
+          console.error(
+            "[paseo-inbox-panel] timeline read failed",
+            agent.id,
+            err instanceof Error ? err.name : "Error",
+          );
+        }
+      }
+      if (turnId == null || !text) {
+        store.update([id], (e) => onAttention(e, "finished", now));
+        return;
+      }
+      const pending: InboxUpdate = {
+        turnId,
+        status: "pending",
+        nextSteps: [],
+        generatedAt: now,
+      };
+      const fallback = firstParagraph(text);
+      if (fallback) pending.fallback = fallback;
+      store.update([id], (e) => ({ ...onAttention(e, "finished", now), update: pending }));
+      summaries.enqueue({
+        paseo: ctx.paseo,
+        workspaceId: id,
+        turnId,
+        cwd: agent.cwd,
+        text,
+        onResult: (response, model) => {
+          if (latestTurn.get(id) !== turnId) return;
+          store.update([id], (e) => {
+            const current = e.update;
+            if (!current || current.turnId !== turnId) return null;
+            if (response) {
+              const next: InboxUpdate = {
+                ...current,
+                status: "ai",
+                recap: response.recap,
+                nextSteps: response.nextSteps,
+                generatedAt: Date.now(),
+              };
+              if (model) next.model = model;
+              return { ...e, update: next };
+            }
+            if (current.status !== "pending") return null;
+            return {
+              ...e,
+              update: { ...current, status: "fallback", nextSteps: [], generatedAt: Date.now() },
+            };
+          });
+        },
+      });
     }),
   );
 
@@ -51,15 +134,17 @@ export default function contribute(server: PluginServerContext) {
   );
 
   cleanups.push(
-    server.addHook("agent.turn.before", async ({ agent }) => {
+    server.addHook("agent.turn.before", async ({ agent, turnId }) => {
       const id = workspaceOf(agent);
       if (!id) return;
+      if (turnId != null) latestTurn.set(id, turnId);
       store.update([id], (e) => (e.settledAt == null ? null : onTurnStart(e)));
     }),
   );
 
   cleanups.push(
     server.addHook("workspace.archive.after", async ({ workspace }) => {
+      latestTurn.delete(workspace.id);
       store.remove(workspace.id);
     }),
   );
@@ -126,6 +211,7 @@ export default function contribute(server: PluginServerContext) {
   );
 
   return () => {
+    summaries.dispose();
     for (const c of cleanups.reverse()) c();
     store.flush();
   };

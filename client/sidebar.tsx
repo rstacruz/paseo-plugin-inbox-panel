@@ -7,7 +7,8 @@ import type { PluginSidebarViewProps, WorkspaceRef } from "@getpaseo/plugin/clie
 import { copyText as copyToClipboard, Icon, ScrollView, useToast } from "@getpaseo/plugin/client/ui";
 import { openExternalUrl, useHosts, usePaseo, useRpc, useSettings, useSubscription, useWorkspace, useWorkspaces } from "@getpaseo/plugin/client";
 import type { PluginTheme } from "@getpaseo/plugin";
-import { actionRpc, prefsSettings, stateSubscription, type InboxOp, type InboxStateMap } from "../shared/contract";
+import { actionRpc, prefsSettings, stateSubscription, type InboxOp, type InboxStateMap, type UpdateMode } from "../shared/contract";
+import { resolveUpdateDisplay, showsUpdatePanel, updateModeOf, type UpdateDisplay } from "../shared/update";
 import {
   SECTION_ORDER,
   type Section,
@@ -64,6 +65,16 @@ const ROW_BOTTOM_RIGHT_INSET = ROW_MENU_RIGHT + ROW_MENU_SIZE - 1;
 const ROW_MENU_TOP = LINE1_H - 2;
 /** Minimum row height so the menu button fits below the title line. */
 const MIN_ROW_H = ROW_MENU_TOP + ROW_MENU_SIZE + ROW_MENU_BOTTOM;
+/** Fixed top bar above the scrolling list. */
+const TOP_BAR_H = 38;
+const HOST_POPOVER_W = 220;
+const DISPLAY_POPOVER_W = 252;
+const UPDATE_MODES: readonly { mode: UpdateMode; label: string }[] = [
+  { mode: "none", label: "None" },
+  { mode: "fallback", label: "Fallback only" },
+  { mode: "recap", label: "Recap" },
+  { mode: "recap-next", label: "Recap + next steps" },
+];
 
 // Declare only the DOM features in use (plugins have no DOM type library; `document` exists only on web).
 declare const document: unknown;
@@ -249,21 +260,33 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
     };
   }, [activeId, activeUnread, act]);
 
-  // Host filter (like the default sidebar's Display sheet): chips above the list when more than one host is configured, persisted per device.
+  // Host filter and update display options (like the default sidebar's Display sheet): one top bar above the list, persisted per device.
   const hosts = useHosts();
   const prefs = useSettings(prefsSettings);
   const [hostId, setHostId] = useState<string | null>(null);
+  const [updateMode, setUpdateMode] = useState<UpdateMode>("none");
+  const [popover, setPopover] = useState<"host" | "display" | null>(null);
   const pickedHost = useRef(false);
+  const pickedMode = useRef(false);
   const adoptedPrefs = useRef(false);
   useEffect(() => {
     if (adoptedPrefs.current || prefs.status !== "ready") return;
     adoptedPrefs.current = true;
     if (!pickedHost.current) setHostId(prefs.values.hostId);
+    if (!pickedMode.current) setUpdateMode(updateModeOf(prefs.values));
   }, [prefs]);
+  const savePrefs = (nextHostId: string | null, nextMode: UpdateMode) => {
+    if (prefs.status === "ready") void prefs.save({ hostId: nextHostId, updateMode: nextMode }, prefs.revision);
+  };
   const pickHost = (id: string | null) => {
     pickedHost.current = true;
     setHostId(id);
-    if (prefs.status === "ready") void prefs.save({ hostId: id }, prefs.revision);
+    savePrefs(id, updateMode);
+  };
+  const pickUpdateMode = (mode: UpdateMode) => {
+    pickedMode.current = true;
+    setUpdateMode(mode);
+    savePrefs(hostId, mode);
   };
   // A saved host that no longer exists (removed host) falls back to all hosts.
   const activeHost = hostId != null && (hosts.length === 0 || hosts.some((h) => h.serverId === hostId)) ? hostId : null;
@@ -290,6 +313,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [menu, setMenu] = useState<MenuState | null>(null);
   const openMenu = useCallback((clientX: number, clientY: number, content: MenuContent, rowId?: string) => {
+    setPopover(null);
     if (Platform.OS === "web") {
       const rect = asDom(rootRef.current)?.getBoundingClientRect();
       setMenu({ x: clientX - (rect?.left ?? 0), y: clientY - (rect?.top ?? 0), ...content, rowId });
@@ -316,15 +340,18 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
 
   return (
     <View ref={rootRef} style={{ flex: 1 }} onLayout={(ev) => setSize(ev.nativeEvent.layout)}>
+      <TopBar
+        theme={theme}
+        colors={colors}
+        hosts={hosts}
+        activeHost={activeHost}
+        updateMode={updateMode}
+        hostOpen={popover === "host"}
+        displayOpen={popover === "display"}
+        onToggleHost={() => setPopover((current) => (current === "host" ? null : "host"))}
+        onToggleDisplay={() => setPopover((current) => (current === "display" ? null : "display"))}
+      />
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingTop: 4, paddingBottom: 12 }}>
-      {hosts.length > 1 ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 12, paddingTop: 2, paddingBottom: 4 }}>
-          <HostChip theme={theme} colors={colors} label="All hosts" selected={activeHost == null} onPress={() => pickHost(null)} />
-          {hosts.map((h) => (
-            <HostChip key={h.serverId} theme={theme} colors={colors} label={h.label} online={h.status === "online"} selected={activeHost === h.serverId} onPress={() => pickHost(h.serverId)} />
-          ))}
-        </View>
-      ) : null}
       {activeHost != null && visibleTotal === 0 ? (
         <Text style={{ color: theme.colors.foregroundMuted, fontSize: FONT.meta, paddingHorizontal: 12, paddingVertical: 4 }}>No agents on {hostLabel ?? "this host"}</Text>
       ) : null}
@@ -358,6 +385,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
                     now={now}
                     colors={colors}
                     hostLabel={showHost ? (hostLabels.get(ref.hostId) ?? ref.hostId) : null}
+                    updateMode={updateMode}
                     openMenu={openMenu}
                     menuOpen={menu?.rowId === ref.id}
                   />
@@ -379,55 +407,353 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
         );
       })}
     </ScrollView>
+    {popover === "host" && hosts.length > 1 ? (
+      <HostPopoverLayer
+        theme={theme}
+        colors={colors}
+        hosts={hosts}
+        activeHost={activeHost}
+        size={size}
+        onPick={(id) => {
+          pickHost(id);
+          setPopover(null);
+        }}
+        onClose={() => setPopover(null)}
+      />
+    ) : null}
+    {popover === "display" ? (
+      <DisplayPopoverLayer
+        theme={theme}
+        colors={colors}
+        mode={updateMode}
+        size={size}
+        onPick={pickUpdateMode}
+        onClose={() => setPopover(null)}
+      />
+    ) : null}
     {menu ? <MenuLayer theme={theme} colors={colors} menu={menu} size={size} onClose={() => setMenu(null)} /> : null}
     </View>
   );
 }
 
-/** Host filter chip: selected is filled with the active overlay; the dot is green only while the host is online. */
-function HostChip({
+interface HostOption {
+  serverId: string;
+  label: string;
+  status: string;
+}
+
+/** Fixed top bar: the host dropdown on the left (only with multiple hosts) and the borderless display-options button on the right. */
+function TopBar({
+  theme,
+  colors,
+  hosts,
+  activeHost,
+  updateMode,
+  hostOpen,
+  displayOpen,
+  onToggleHost,
+  onToggleDisplay,
+}: {
+  theme: PluginTheme;
+  colors: Colors;
+  hosts: readonly HostOption[];
+  activeHost: string | null;
+  updateMode: UpdateMode;
+  hostOpen: boolean;
+  displayOpen: boolean;
+  onToggleHost: () => void;
+  onToggleDisplay: () => void;
+}) {
+  const [hostRef, hostHover] = useHover();
+  const [optionsRef, optionsHover] = useHover();
+  const selectedHost = activeHost != null ? hosts.find((host) => host.serverId === activeHost) : undefined;
+  const activeLabel = selectedHost?.label ?? "All hosts";
+  const online = selectedHost?.status === "online";
+  const iconColor =
+    updateMode !== "none"
+      ? theme.colors.accent
+      : optionsHover || displayOpen
+        ? theme.colors.foreground
+        : theme.colors.foregroundMuted;
+  return (
+    <View
+      style={{
+        height: TOP_BAR_H,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: 10,
+        paddingTop: 4,
+      }}
+    >
+      {hosts.length > 1 ? (
+        <View ref={hostRef}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Host filter: ${activeLabel}`}
+            accessibilityState={{ expanded: hostOpen }}
+            onPress={onToggleHost}
+            style={[
+              {
+                height: 28,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 6,
+                paddingHorizontal: 6,
+                borderRadius: 6,
+                backgroundColor: hostHover || hostOpen ? colors.hover : "transparent",
+              },
+              webTransition,
+            ]}
+          >
+            {selectedHost ? (
+              <View
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: 3,
+                  backgroundColor: online ? theme.colors.statusSuccess : theme.colors.foregroundMuted,
+                  opacity: online ? 1 : 0.5,
+                }}
+              />
+            ) : null}
+            <Text numberOfLines={1} style={{ color: theme.colors.foreground, fontSize: FONT.section, fontWeight: "500" }}>
+              {activeLabel}
+            </Text>
+            <Icon name="ChevronDown" size={14} color={theme.colors.foregroundMuted} />
+          </Pressable>
+        </View>
+      ) : (
+        <View style={{ flex: 1 }} />
+      )}
+      <View ref={optionsRef}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Update details"
+          accessibilityState={{ expanded: displayOpen }}
+          onPress={onToggleDisplay}
+          style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center", backgroundColor: "transparent", borderWidth: 0 }}
+        >
+          <Icon name="SlidersHorizontal" size={15} color={iconColor} />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+/** Floating popover over the sidebar with a click-catching backdrop; Escape closes it. */
+function OverlayPopover({
+  theme,
+  size,
+  align,
+  width,
+  onClose,
+  children,
+}: {
+  theme: PluginTheme;
+  size: { width: number; height: number };
+  align: "left" | "right";
+  width: number;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  const v = useMountAnim(120);
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const doc = asDom(typeof document === "undefined" ? null : document);
+    const escape = (ev: DomEvent) => {
+      if (ev.key === "Escape") onClose();
+    };
+    doc?.addEventListener("keydown", escape);
+    return () => doc?.removeEventListener("keydown", escape);
+  }, [onClose]);
+  const horizontal = align === "left" ? { left: 10 } : { right: 10 };
+  return (
+    <>
+      <Pressable
+        accessibilityLabel="Close menu"
+        onPress={onClose}
+        style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 19 }}
+      />
+      <Animated.View
+        style={{
+          position: "absolute",
+          top: TOP_BAR_H - 2,
+          width: Math.min(width, Math.max(140, size.width - 20)),
+          ...horizontal,
+          zIndex: 20,
+          opacity: v,
+          paddingVertical: 6,
+          paddingHorizontal: 4,
+          borderRadius: 10,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+          backgroundColor: theme.colors.surface1,
+          boxShadow: "0 8px 24px rgba(0,0,0,0.25)",
+        }}
+      >
+        {children}
+      </Animated.View>
+    </>
+  );
+}
+
+function PopoverChoice({
   theme,
   colors,
   label,
-  online,
   selected,
+  online,
+  role = "button",
   onPress,
 }: {
   theme: PluginTheme;
   colors: Colors;
   label: string;
-  online?: boolean;
   selected: boolean;
+  online?: boolean;
+  role?: "radio" | "button";
   onPress: () => void;
 }) {
+  const [ref, hover] = useHover();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Host: ${label}`}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[
-        {
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 6,
-          height: 26,
-          paddingHorizontal: 10,
-          borderRadius: 999,
-          borderWidth: 1,
-          borderColor: theme.colors.border,
-          backgroundColor: selected ? colors.active : "transparent",
-        },
-        webTransition,
-      ]}
-    >
-      {online != null ? (
-        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: online ? theme.colors.statusSuccess : theme.colors.foregroundMuted, opacity: online ? 1 : 0.5 }} />
-      ) : null}
-      <Text numberOfLines={1} style={{ color: selected ? theme.colors.foreground : theme.colors.foregroundMuted, fontSize: FONT.chip, fontWeight: selected ? "600" : "400" }}>
-        {label}
-      </Text>
-    </Pressable>
+    <Animated.View ref={ref}>
+      <Pressable
+        accessibilityRole={role}
+        accessibilityLabel={label}
+        accessibilityState={role === "radio" ? { checked: selected } : { selected }}
+        onPress={onPress}
+        style={[
+          {
+            minHeight: 32,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            paddingHorizontal: 8,
+            borderRadius: 6,
+            backgroundColor: hover ? colors.hover : "transparent",
+          },
+          webTransition,
+        ]}
+      >
+        {online != null ? (
+          <View
+            style={{
+              width: 6,
+              height: 6,
+              borderRadius: 3,
+              backgroundColor: online ? theme.colors.statusSuccess : theme.colors.foregroundMuted,
+              opacity: online ? 1 : 0.5,
+            }}
+          />
+        ) : null}
+        <Text
+          numberOfLines={1}
+          style={{
+            flex: 1,
+            color: selected ? theme.colors.accent : theme.colors.foreground,
+            fontSize: FONT.meta,
+            fontWeight: selected ? "600" : "400",
+          }}
+        >
+          {label}
+        </Text>
+        {selected ? <Icon name="Check" size={14} color={theme.colors.accent} /> : null}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+function HostPopoverLayer({
+  theme,
+  colors,
+  hosts,
+  activeHost,
+  size,
+  onPick,
+  onClose,
+}: {
+  theme: PluginTheme;
+  colors: Colors;
+  hosts: readonly HostOption[];
+  activeHost: string | null;
+  size: { width: number; height: number };
+  onPick: (id: string | null) => void;
+  onClose: () => void;
+}) {
+  return (
+    <OverlayPopover theme={theme} size={size} align="left" width={HOST_POPOVER_W} onClose={onClose}>
+      <PopoverChoice theme={theme} colors={colors} label="All hosts" selected={activeHost == null} onPress={() => onPick(null)} />
+      {hosts.map((host) => (
+        <PopoverChoice
+          key={host.serverId}
+          theme={theme}
+          colors={colors}
+          label={host.label}
+          online={host.status === "online"}
+          selected={activeHost === host.serverId}
+          onPress={() => onPick(host.serverId)}
+        />
+      ))}
+    </OverlayPopover>
+  );
+}
+
+function DisplayPopoverLayer({
+  theme,
+  colors,
+  mode,
+  size,
+  onPick,
+  onClose,
+}: {
+  theme: PluginTheme;
+  colors: Colors;
+  mode: UpdateMode;
+  size: { width: number; height: number };
+  onPick: (mode: UpdateMode) => void;
+  onClose: () => void;
+}) {
+  return (
+    <OverlayPopover theme={theme} size={size} align="right" width={DISPLAY_POPOVER_W} onClose={onClose}>
+      <View accessibilityRole="radiogroup" style={{ gap: 1 }}>
+        <Text
+          style={{
+            color: theme.colors.foregroundMuted,
+            fontSize: 11,
+            fontWeight: "600",
+            paddingHorizontal: 8,
+            paddingTop: 2,
+            paddingBottom: 4,
+          }}
+        >
+          Update details
+        </Text>
+        {UPDATE_MODES.map((option) => (
+          <PopoverChoice
+            key={option.mode}
+            theme={theme}
+            colors={colors}
+            role="radio"
+            label={option.label}
+            selected={mode === option.mode}
+            onPress={() => onPick(option.mode)}
+          />
+        ))}
+        <Text
+          style={{
+            color: theme.colors.foregroundMuted,
+            fontSize: 11,
+            lineHeight: 15,
+            paddingHorizontal: 8,
+            paddingTop: 6,
+            paddingBottom: 2,
+          }}
+        >
+          Fallback uses the first paragraph; recap uses the small model when set.
+        </Text>
+      </View>
+    </OverlayPopover>
   );
 }
 
@@ -557,6 +883,7 @@ function Row({
   now,
   colors,
   hostLabel,
+  updateMode,
   openMenu,
   menuOpen,
 }: {
@@ -569,6 +896,7 @@ function Row({
   colors: Colors;
   /** Host name under the project; null unless in All hosts mode. */
   hostLabel: string | null;
+  updateMode: UpdateMode;
   openMenu: (clientX: number, clientY: number, content: MenuContent, rowId?: string) => void;
   /** This row's menu is open, so keep its three-dot visible. */
   menuOpen: boolean;
@@ -630,6 +958,7 @@ function Row({
   const status = rowStatus(ws, e, section, now);
   const settling = isSettling(ws, e);
   const faded = recedes(ws, e, section);
+  const updateDisplay = showsUpdatePanel(section, updateMode) ? resolveUpdateDisplay(e?.update, updateMode) : null;
   const title = ws.title?.trim() || ws.name || "Untitled";
   const pinned = section === "pinned" || e?.pinned === true || ws.pinnedAt != null;
   const muted = theme.colors.foregroundMuted;
@@ -782,7 +1111,7 @@ function Row({
             </View>
           </View>
           {/* Second line: project on the left (opens the workspace, stretching to the PR chip) and the PR on the right (opens it on the forge). In All hosts mode the host sits under the project. */}
-          <View style={{ flexDirection: "row", alignItems: hostLabel ? "flex-start" : "center", paddingLeft: 10, paddingRight: ROW_BOTTOM_RIGHT_INSET, paddingTop: 2, paddingBottom: 6 }}>
+          <View style={{ flexDirection: "row", alignItems: hostLabel ? "flex-start" : "center", minHeight: 24, paddingLeft: 10, paddingRight: ROW_BOTTOM_RIGHT_INSET, paddingTop: 2, paddingBottom: 6 }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={title}
@@ -806,6 +1135,7 @@ function Row({
             </Pressable>
             {badge ? <PullRequestChip theme={theme} badge={badge} /> : null}
           </View>
+          {updateDisplay ? <UpdatePanel theme={theme} faded={faded} display={updateDisplay} /> : null}
           <RowMenuButton
             theme={theme}
             title={title}
@@ -837,6 +1167,62 @@ function Row({
         ) : null}
       </Animated.View>
     </Animated.View>
+  );
+}
+
+/** Subtle inset panel under a row's project line: recap (or fallback/error/spinner) and optional next steps. */
+function UpdatePanel({ theme, faded, display }: { theme: PluginTheme; faded: boolean; display: UpdateDisplay }) {
+  return (
+    <View
+      style={{
+        marginTop: 5,
+        marginHorizontal: 10,
+        paddingTop: 6,
+        paddingHorizontal: 8,
+        paddingBottom: 7,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        backgroundColor: theme.colors.surface1,
+        opacity: faded ? 0.66 : 1,
+      }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
+        <View style={{ height: 17, justifyContent: "center" }}>
+          {display.pending ? (
+            <Spinning name="LoaderCircle" color={theme.colors.accent} size={12} />
+          ) : (
+            <Icon name="MessageSquare" size={12} color={theme.colors.foregroundMuted} />
+          )}
+        </View>
+        <Text numberOfLines={2} style={{ flex: 1, color: theme.colors.foreground, fontSize: FONT.meta, lineHeight: 17 }}>
+          {display.text}
+        </Text>
+      </View>
+      {display.nextSteps.map((step, index) => (
+        <View key={`${index}-${step}`} style={{ flexDirection: "row", alignItems: "flex-start", gap: 6, marginTop: 4 }}>
+          <View style={{ height: 17, justifyContent: "center" }}>
+            <Icon name="CornerDownRight" size={12} color={theme.colors.accent} />
+          </View>
+          <Text numberOfLines={2} style={{ flex: 1, color: theme.colors.foreground, fontSize: FONT.meta, lineHeight: 17 }}>
+            {step}
+          </Text>
+        </View>
+      ))}
+      {display.moreCount > 0 ? (
+        <Text
+          style={{
+            marginTop: 2,
+            marginLeft: 18,
+            color: theme.colors.foregroundMuted,
+            fontSize: FONT.meta,
+            lineHeight: 17,
+          }}
+        >
+          +{display.moreCount} more
+        </Text>
+      ) : null}
+    </View>
   );
 }
 
@@ -894,7 +1280,7 @@ function RowMenuButton({
 }
 
 /** The running status icon keeps spinning. */
-function Spinning({ name, color }: { name: string; color: string }) {
+function Spinning({ name, color, size = 13 }: { name: string; color: string; size?: number }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const a = Animated.loop(Animated.timing(v, { toValue: 1, duration: 1100, easing: Easing.linear, useNativeDriver: false }));
@@ -904,7 +1290,7 @@ function Spinning({ name, color }: { name: string; color: string }) {
   const rotate = v.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   return (
     <Animated.View style={{ transform: [{ rotate }] }}>
-      <Icon name={name} size={13} color={color} />
+      <Icon name={name} size={size} color={color} />
     </Animated.View>
   );
 }

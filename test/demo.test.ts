@@ -41,6 +41,21 @@ async function main() {
   assert.ok(demo.includes("Add rate limiting to the upload endpoint"), "demo shows the active inbox row");
   assert.ok(demo.includes("42s"), "demo shows the running elapsed label");
   assert.ok(demo.includes("42"), "demo shows a pull request number");
+  assert.ok(demo.includes("Added per-IP rate limiting and tests."), "demo shows an AI update recap");
+  assert.ok(demo.includes("Open the pull request"), "demo shows next steps");
+  assert.ok(demo.includes("+1 more"), "demo collapses extra next steps");
+  assert.ok(demo.includes("Failed: missing migration file."), "demo shows an error update");
+  assert.ok(demo.includes("Approval requested to migrate the orders table."), "demo shows a pending fallback");
+  assert.ok(demo.includes("Update details"), "demo shows the display options button");
+  for (const label of [
+    "MessageSquare",
+    "CornerDownRight",
+    "LoaderCircle",
+    "SlidersHorizontal",
+    "Fallback uses the first paragraph; recap uses the small model when set.",
+  ]) {
+    assert.ok(sidebar.includes(label), `sidebar source is missing update label or icon: ${label}`);
+  }
   assert.ok(catalogue.includes("Inbox zero"), "settled frame shows the empty inbox state");
   assert.ok(
     catalogue.includes(`Show more (${settledCount - 6} left)`),

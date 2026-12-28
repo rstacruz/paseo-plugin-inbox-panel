@@ -1,6 +1,6 @@
 # Inbox Panel for Paseo
 
-A [Paseo](https://paseo.sh) plugin that replaces the sidebar with an email-style inbox of agents: what needs you stays in the inbox, settle it when you are finished, snooze or pin the rest. See [OVERVIEW.md](OVERVIEW.md) for how it behaves.
+A [Paseo](https://paseo.sh) plugin that replaces the sidebar with an email-style inbox of agents: what needs you stays in the inbox, settle it when you are finished, snooze or pin the rest, and see a short update recap for finished turns. See [OVERVIEW.md](OVERVIEW.md) for how it behaves.
 
 ![Inbox Panel sidebar demo](demo/inbox-panel-demo.png)
 
@@ -13,6 +13,16 @@ paseo plugin add git:rstacruz/paseo-plugin-inbox-panel
 Then pick **Inbox Panel** under Settings → Sidebar view.
 
 Requires Paseo 0.16.2 or later. The plugin uses only libraries Paseo provides, so there is no build step.
+
+## Update summaries
+
+Inbox and Pinned rows can show a short update panel for the last finished turn:
+
+- **Display modes** (top-bar options button, four-way, default **None**): None, Fallback only, Recap, Recap + next steps. The host dropdown sits on the left of the same top bar when multiple hosts are configured. Both preferences are saved per device.
+- **Fallback**: the first prose paragraph of the last assistant message, clipped to at most 100 characters at a word boundary with an ellipsis, skipping headings, tables, fenced code and markdown markup. It stays stored after the AI result arrives.
+- **Recap and next steps**: a recap line with a `MessageSquare` icon (accent `LoaderCircle` spinner while pending) and up to two next steps with an accent `CornerDownRight` icon, then `+N more`. Pending rows show the spinner beside the clipped fallback; failed turns show the error text. Next steps are hidden in Fallback only and Recap modes.
+- **Small model**: Paseo's `metadataGeneration.providers` are tried in order when set; otherwise the plugin matches `haiku`, `gpt-5.4-mini` (thinking low), `minimax-m3` and `nemotron-3-super` against enabled, ready providers with models. No model means fallback only and no helper agent. Prompts cap the recap at 100 characters and each next step at 6 words (0-3 steps); only the last assistant message is sent, capped around 6,000 characters keeping the tail.
+- **Styling**: the borderless `SlidersHorizontal` options icon colors to accent when a mode is active; update panels use a subtle inset surface and dim on read rows.
 
 ## Development
 
