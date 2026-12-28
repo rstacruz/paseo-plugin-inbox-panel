@@ -283,8 +283,15 @@ import {
   assert.deepEqual(resolveModelCandidates(mixedManual, filterSnapshot), [
     { provider: "claude", model: "haiku" },
     { provider: "omp", model: "nemotron-3-super" },
-    { provider: "claude" },
+    { provider: "claude", model: "claude-haiku-4.5" },
   ]);
+  assert.deepEqual(
+    resolveModelCandidates(
+      candidateConfigSchema.parse({ metadataGeneration: { providers: [{ provider: "empty" }] } }),
+      providerSnapshotEntriesSchema.parse([{ provider: "empty", status: "ready", enabled: true, models: [] }]),
+    ),
+    [],
+  );
   assert.deepEqual(resolveModelCandidates(mixedManual, undefined), metadataGenerationCandidates(mixedManual));
   assert.deepEqual(resolveModelCandidates(undefined, filterSnapshot), [
     { provider: "claude", model: "claude-haiku-4.5" },

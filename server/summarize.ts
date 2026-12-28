@@ -123,16 +123,23 @@ function matchesConfiguredModel(models: readonly AvailableModel[], requested: st
   );
 }
 
+function resolveManualCandidate(candidate: SummaryCandidate, entries: readonly ProviderSnapshotEntry[]) {
+  const provider = entries.find((entry) => entry.provider.toLowerCase() === candidate.provider.toLowerCase());
+  if (!provider) return undefined;
+  if (provider.enabled === false || provider.status !== "ready") return undefined;
+  const models = selectableModels(provider);
+  if (candidate.model) return matchesConfiguredModel(models, candidate.model) ? candidate : undefined;
+  const model = models.find((entryModel) => entryModel.isDefault) ?? models[0];
+  return model ? { ...candidate, model: model.id } : undefined;
+}
+
 function filterManualCandidates(
   candidates: readonly SummaryCandidate[],
   entries: readonly ProviderSnapshotEntry[],
 ) {
-  return candidates.filter((candidate) => {
-    const provider = entries.find((entry) => entry.provider.toLowerCase() === candidate.provider.toLowerCase());
-    if (!provider) return false;
-    if (provider.enabled === false || provider.status !== "ready") return false;
-    if (!candidate.model) return true;
-    return matchesConfiguredModel(selectableModels(provider), candidate.model);
+  return candidates.flatMap((candidate) => {
+    const resolved = resolveManualCandidate(candidate, entries);
+    return resolved ? [resolved] : [];
   });
 }
 
@@ -262,7 +269,8 @@ export async function runSummary(options: SummaryRunOptions) {
   const prompt = buildSummaryPrompt(text);
   for (const candidate of candidates) {
     if (signal?.aborted || Date.now() >= deadline) return undefined;
-    const label = candidate.model ? `${candidate.provider}/${candidate.model}` : candidate.provider;
+    if (!candidate.model) continue;
+    const label = `${candidate.provider}/${candidate.model}`;
     const config: { provider: string; thinkingOptionId?: string } = { provider: label };
     if (candidate.thinkingOptionId) config.thinkingOptionId = candidate.thinkingOptionId;
     let helper: AgentHelper | undefined;
