@@ -1259,7 +1259,7 @@ function RunningPanel({
     };
   }, [paseo, agentKey, lastPromptAt]);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onOpen}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onOpen} style={{ paddingBottom: 6 }}>
       {prompt ? (
         <View style={{ paddingLeft: 10, paddingRight: 10, paddingTop: 2 }}>
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
@@ -1363,7 +1363,7 @@ function UpdatePanel({
 }) {
   const muted = theme.colors.foregroundMuted;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onOpen}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onOpen} style={{ paddingBottom: 6 }}>
       <View style={{ paddingLeft: 10, paddingRight: 10, paddingTop: 2 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
           <View style={{ height: 17, width: 12, alignItems: "center", justifyContent: "center" }}>
