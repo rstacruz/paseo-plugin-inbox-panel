@@ -126,8 +126,8 @@ async function main() {
   }
   assert.ok(catalogue.includes("Inbox zero"), "settled frame shows the empty inbox state");
   assert.ok(
-    catalogue.includes(`Show more (${settledCount - 6} left)`),
-    "settled frame collapses past the first six settled rows",
+    catalogue.includes(`Show more (${settledCount - 3} left)`),
+    "settled frame collapses past the first three settled rows",
   );
   assert.ok(!demo.toLowerCase().includes("blood"), "demo fixture stays generic");
   assert.ok(!catalogue.toLowerCase().includes("blood"), "catalogue fixture stays generic");
