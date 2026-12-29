@@ -700,7 +700,7 @@ export function renderPanel(fx: Fixture, spec: PanelSpec, now = NOW) {
     if (!collapsed) {
       const items: string[] = [];
       if (section === "inbox" && total === 0) {
-        items.push(`<div class="empty-inbox"><span class="empty-ic">${icon("CircleCheck", 16)}</span><span>Inbox zero</span></div>`);
+        items.push(`<div class="empty-inbox"><span class="empty-ic">${icon("Check", 30)}</span><span>Inbox zero</span></div>`);
       }
       const flagsById = secSpec.flags ?? {};
       for (const row of rows) {
@@ -901,8 +901,8 @@ const PANEL_CSS = `
   .chip .when { opacity: .8; }
   .chip svg { flex: 0 0 auto; }
   .show-more { display: flex; align-items: center; justify-content: center; padding: 2px 0; }
-  .empty-inbox { display: flex; align-items: center; gap: 8px; padding: 10px 32px; color: var(--muted); font-size: 12px; }
-  .empty-inbox .empty-ic { display: grid; place-items: center; color: var(--green); }
+  .empty-inbox { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px 20px 14px; color: #9697a1; font-size: 13px; font-weight: 600; line-height: 18px; letter-spacing: -.005em; }
+  .empty-inbox .empty-ic { display: grid; place-items: center; color: #6f7079; }
   @keyframes spin { to { transform: rotate(360deg); } }
 `;
 

@@ -221,10 +221,15 @@ function mixColor(base: string, tint: string, alpha: number) {
   return `rgb(${channels[0]}, ${channels[1]}, ${channels[2]})`;
 }
 
-/** A light foreground means a dark theme. Hover and selection use translucent overlays so they match the host sidebar background. */
-function overlays(theme: PluginTheme) {
+/** A light foreground means a dark theme. */
+function isDarkTheme(theme: PluginTheme) {
   const fg = parseRgb(theme.colors.foreground);
-  const dark = fg ? (fg[0]! + fg[1]! + fg[2]!) / 765 > 0.5 : true;
+  return fg ? (fg[0]! + fg[1]! + fg[2]!) / 765 > 0.5 : true;
+}
+
+/** Hover and selection use translucent overlays so they match the host sidebar background. */
+function overlays(theme: PluginTheme) {
+  const dark = isDarkTheme(theme);
   const alpha = dark ? OVERLAY_ALPHA.dark : OVERLAY_ALPHA.light;
   const tint = dark ? "255,255,255" : "0,0,0";
   return {
@@ -919,20 +924,31 @@ function SectionBody({ children }: { children: React.ReactNode }) {
 
 function EmptyInbox({ theme }: { theme: PluginTheme }) {
   const v = useMountAnim(260);
+  const dark = isDarkTheme(theme);
   return (
     <Animated.View
       style={{
         opacity: v,
         transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }],
-        flexDirection: "row",
         alignItems: "center",
-        gap: 8,
-        paddingHorizontal: 32,
-        paddingVertical: 10,
+        paddingHorizontal: 20,
+        paddingTop: 20,
+        paddingBottom: 14,
       }}
     >
-      <Icon name="CircleCheck" size={16} color={theme.colors.statusSuccess} />
-      <Text style={{ color: theme.colors.foregroundMuted, fontSize: FONT.meta }}>Inbox zero</Text>
+      <Icon name="Check" size={30} color={dark ? "#6f7079" : "#8b8c96"} />
+      <Text
+        style={{
+          marginTop: 10,
+          color: dark ? "#9697a1" : "#6b6c76",
+          fontSize: FONT.section,
+          lineHeight: 18,
+          fontWeight: "600",
+          letterSpacing: -0.065,
+        }}
+      >
+        Inbox zero
+      </Text>
     </Animated.View>
   );
 }
