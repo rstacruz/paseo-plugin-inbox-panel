@@ -1207,6 +1207,8 @@ function Row({
                   cutout={avatarCutout}
                   dark={darkTheme}
                   unreadColor={theme.colors.statusSuccess}
+                  pinned={pinned}
+                  pinColor={theme.colors.accent}
                 />
               </View>
             ) : null}

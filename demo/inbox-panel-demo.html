@@ -87,8 +87,13 @@
   .row-avatar-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
   .row-avatar-spin { display: block; width: 11px; height: 11px; animation: spin 1.1s linear infinite; }
   .row-avatar-check { width: 11px; height: 11px; border-radius: 50%; display: grid; place-items: center; background: #8b8b96; color: #111114; }
-  .row-main.active .row-avatar-badge { background: #29292c; }
-  .row-main.hovered:not(.active) .row-avatar-badge { background: #1f1f22; }
+  .row-avatar-pin {
+    position: absolute; left: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--panel); color: var(--accent);
+  }
+  .row-avatar-pin svg { display: block; }
+  .row-main.active .row-avatar-badge, .row-main.active .row-avatar-pin { background: #29292c; }
+  .row-main.hovered:not(.active) .row-avatar-badge, .row-main.hovered:not(.active) .row-avatar-pin { background: #1f1f22; }
   .row-content { flex: 1; min-width: 0; }
   .row.avatars .row-content { padding-bottom: 3px; }
   .row.avatars .row-top { padding-left: 0; }
@@ -181,11 +186,11 @@
       <section class="section"><div class="section-body"><div class="row recede avatars">
       <div class="row-main">
         <div class="row-layout">
-          <span class="row-avatar" aria-hidden="true"><span class="row-avatar-art"><svg viewBox="0 0 32 32" width="32" height="32"><use href="#avatar-release-checklist"/></svg></span></span>
+          <span class="row-avatar" aria-hidden="true"><span class="row-avatar-art"><svg viewBox="0 0 32 32" width="32" height="32"><use href="#avatar-release-checklist"/></svg></span><span class="row-avatar-pin" aria-hidden="true"><svg width="9" height="9" viewBox="0 0.5 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></span></span>
           <div class="row-content">
             <div class="row-top">
               <span class="row-title">Release checklist for v2.4</span>
-              <div class="row-top-meta"><span class="row-pin" title="Unpin" aria-label="Unpin"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.6a2 2 0 0 1-1 1.7V15h8v-2.7a2 2 0 0 1-1-1.7L14 5h1V3H9v2h1z"/></svg></span><div class="row-slot"><span class="time">2h</span></div><button class="row-menu" type="button" title="More actions for Release checklist for v2.4" aria-label="More actions for Release checklist for v2.4"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button></div>
+              <div class="row-top-meta"><span class="row-pin" title="Unpin" aria-label="Unpin"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></span><div class="row-slot"><span class="time">2h</span></div><button class="row-menu" type="button" title="More actions for Release checklist for v2.4" aria-label="More actions for Release checklist for v2.4"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button></div>
             </div>
             
             <div class="update-inline">

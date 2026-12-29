@@ -438,7 +438,7 @@ const PATHS: Record<string, string> = {
     '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',
   MoreHorizontal:
     '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
-  Pin: '<path d="M12 17v5"/><path d="M9 10.6a2 2 0 0 1-1 1.7V15h8v-2.7a2 2 0 0 1-1-1.7L14 5h1V3H9v2h1z"/>',
+  Pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
   Folder:
     '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
   Server:
@@ -534,6 +534,12 @@ function renderUpdatePanel(display: UpdateDisplay, metaHtml: string) {
         </div>`;
 }
 
+/** Pin marker on the avatar: an accent glyph on a surface-colored cutout in the bottom-left corner. */
+function renderPinBadge() {
+  const glyph = `<svg width="9" height="9" viewBox="0 0.5 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS.Pin}</svg>`;
+  return `<span class="row-avatar-pin" aria-hidden="true">${glyph}</span>`;
+}
+
 /** Badge on the avatar: a green dot for unread, a blue spinner for running, a neutral check for settled, or a neutral clock for snoozed. */
 function renderAvatarCue(cue: AvatarCue) {
   if (cue === "unread") {
@@ -620,7 +626,7 @@ function renderRow(
   if (flags.active) mainClasses.push("active");
   if (flags.hovered) mainClasses.push("hovered");
   const avatarHtml = showAvatars
-    ? `<span class="row-avatar"${cue ? ` data-cue="${cue}"` : ""} aria-hidden="true"><span class="row-avatar-art"><svg viewBox="0 0 32 32" width="32" height="32"><use href="#${avatarSymbolId(ws.id)}"/></svg></span>${cue ? renderAvatarCue(cue) : ""}</span>`
+    ? `<span class="row-avatar"${cue ? ` data-cue="${cue}"` : ""} aria-hidden="true"><span class="row-avatar-art"><svg viewBox="0 0 32 32" width="32" height="32"><use href="#${avatarSymbolId(ws.id)}"/></svg></span>${cue ? renderAvatarCue(cue) : ""}${pinned ? renderPinBadge() : ""}</span>`
     : "";
 
   return `<div class="${rowClasses.join(" ")}">
@@ -810,8 +816,13 @@ const PANEL_CSS = `
   .row-avatar-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
   .row-avatar-spin { display: block; width: 11px; height: 11px; animation: spin 1.1s linear infinite; }
   .row-avatar-check { width: 11px; height: 11px; border-radius: 50%; display: grid; place-items: center; background: #8b8b96; color: #111114; }
-  .row-main.active .row-avatar-badge { background: #29292c; }
-  .row-main.hovered:not(.active) .row-avatar-badge { background: #1f1f22; }
+  .row-avatar-pin {
+    position: absolute; left: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--panel); color: var(--accent);
+  }
+  .row-avatar-pin svg { display: block; }
+  .row-main.active .row-avatar-badge, .row-main.active .row-avatar-pin { background: #29292c; }
+  .row-main.hovered:not(.active) .row-avatar-badge, .row-main.hovered:not(.active) .row-avatar-pin { background: #1f1f22; }
   .row-content { flex: 1; min-width: 0; }
   .row.avatars .row-content { padding-bottom: 3px; }
   .row.avatars .row-top { padding-left: 0; }

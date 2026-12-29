@@ -1,4 +1,4 @@
-// 32 px circle Mesh Foundry avatar with optional unread/running/settled badge.
+// 32 px circle Mesh Foundry avatar with optional status cue and bottom-left pin badge.
 import { memo, useEffect, useRef } from "react";
 import { Animated, Easing, View } from "react-native";
 import type { PluginSvgIcon } from "@getpaseo/plugin/client";
@@ -74,6 +74,32 @@ function RunningBadge({ cutout }: { cutout: string }) {
   );
 }
 
+function PinBadge({ cutout, color }: { cutout: string; color: string }) {
+  const icon: PluginSvgIcon = {
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0.5 24 24" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`,
+  };
+  return (
+    <View
+      style={[
+        {
+          position: "absolute",
+          left: -3,
+          bottom: -3,
+          width: 14,
+          height: 14,
+          borderRadius: 7,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: cutout,
+        },
+        webTransition,
+      ]}
+    >
+      <Icon icon={icon} size={9} color="transparent" />
+    </View>
+  );
+}
+
 function NeutralBadge({ cutout, dark, icon }: { cutout: string; dark: boolean; icon: "Check" | "Clock" }) {
   return (
     <View
@@ -115,6 +141,9 @@ export interface MeshAvatarProps {
   cutout?: string;
   dark?: boolean;
   unreadColor?: string;
+  /** Pinned rows carry a separate bottom-left badge that stacks with the status cue. */
+  pinned?: boolean;
+  pinColor?: string;
 }
 
 export const MeshAvatar = memo(function MeshAvatar({
@@ -123,6 +152,8 @@ export const MeshAvatar = memo(function MeshAvatar({
   cutout = "#111114",
   dark = true,
   unreadColor = "#3fb68b",
+  pinned = false,
+  pinColor = "#7aa2f7",
 }: MeshAvatarProps) {
   let badge = null;
   if (cue === "unread") badge = <UnreadBadge cutout={cutout} color={unreadColor} />;
@@ -149,6 +180,7 @@ export const MeshAvatar = memo(function MeshAvatar({
         <Icon icon={meshAvatarIcon(seed)} size={AVATAR_SIZE} color="transparent" />
       </View>
       {badge}
+      {pinned ? <PinBadge cutout={cutout} color={pinColor} /> : null}
     </View>
   );
 });
