@@ -1,4 +1,4 @@
-// 32 px circle Mesh Foundry avatar with optional unread/running/settled badge.
+// 32 px circle Mesh Foundry avatar with optional status cue and bottom-left pin badge.
 import { memo, useEffect, useRef } from "react";
 import { Animated, Easing, View } from "react-native";
 import type { PluginSvgIcon } from "@getpaseo/plugin/client";
