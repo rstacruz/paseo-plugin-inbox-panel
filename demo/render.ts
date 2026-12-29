@@ -534,6 +534,11 @@ function renderUpdatePanel(display: UpdateDisplay, metaHtml: string) {
         </div>`;
 }
 
+/** Pin marker on the avatar: an accent disc in the bottom-left corner, opposite the status badge. */
+function renderPinBadge() {
+  return `<span class="row-avatar-pin" aria-hidden="true"><span class="row-avatar-pin-disc">${icon("Pin", 6.5, 2.5)}</span></span>`;
+}
+
 /** Badge on the avatar: a green dot for unread, a blue spinner for running, a neutral check for settled, or a neutral clock for snoozed. */
 function renderAvatarCue(cue: AvatarCue) {
   if (cue === "unread") {
@@ -620,7 +625,7 @@ function renderRow(
   if (flags.active) mainClasses.push("active");
   if (flags.hovered) mainClasses.push("hovered");
   const avatarHtml = showAvatars
-    ? `<span class="row-avatar"${cue ? ` data-cue="${cue}"` : ""} aria-hidden="true"><span class="row-avatar-art"><svg viewBox="0 0 32 32" width="32" height="32"><use href="#${avatarSymbolId(ws.id)}"/></svg></span>${cue ? renderAvatarCue(cue) : ""}</span>`
+    ? `<span class="row-avatar"${cue ? ` data-cue="${cue}"` : ""} aria-hidden="true"><span class="row-avatar-art"><svg viewBox="0 0 32 32" width="32" height="32"><use href="#${avatarSymbolId(ws.id)}"/></svg></span>${cue ? renderAvatarCue(cue) : ""}${pinned ? renderPinBadge() : ""}</span>`
     : "";
 
   return `<div class="${rowClasses.join(" ")}">
@@ -810,8 +815,17 @@ const PANEL_CSS = `
   .row-avatar-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
   .row-avatar-spin { display: block; width: 11px; height: 11px; animation: spin 1.1s linear infinite; }
   .row-avatar-check { width: 11px; height: 11px; border-radius: 50%; display: grid; place-items: center; background: #8b8b96; color: #111114; }
-  .row-main.active .row-avatar-badge { background: #29292c; }
-  .row-main.hovered:not(.active) .row-avatar-badge { background: #1f1f22; }
+  .row-avatar-pin {
+    position: absolute; left: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--panel);
+  }
+  .row-avatar-pin-disc {
+    width: 10px; height: 10px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--accent); color: #0b0c10;
+  }
+  .row-avatar-pin-disc svg { display: block; }
+  .row-main.active .row-avatar-badge, .row-main.active .row-avatar-pin { background: #29292c; }
+  .row-main.hovered:not(.active) .row-avatar-badge, .row-main.hovered:not(.active) .row-avatar-pin { background: #1f1f22; }
   .row-content { flex: 1; min-width: 0; }
   .row.avatars .row-content { padding-bottom: 3px; }
   .row.avatars .row-top { padding-left: 0; }

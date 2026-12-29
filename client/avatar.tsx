@@ -74,6 +74,40 @@ function RunningBadge({ cutout }: { cutout: string }) {
   );
 }
 
+function PinBadge({ cutout, color, foreground }: { cutout: string; color: string; foreground: string }) {
+  return (
+    <View
+      style={[
+        {
+          position: "absolute",
+          left: -3,
+          bottom: -3,
+          width: 14,
+          height: 14,
+          borderRadius: 7,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: cutout,
+        },
+        webTransition,
+      ]}
+    >
+      <View
+        style={{
+          width: 10,
+          height: 10,
+          borderRadius: 5,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: color,
+        }}
+      >
+        <Icon name="Pin" size={6.5} color={foreground} />
+      </View>
+    </View>
+  );
+}
+
 function NeutralBadge({ cutout, dark, icon }: { cutout: string; dark: boolean; icon: "Check" | "Clock" }) {
   return (
     <View
@@ -115,6 +149,10 @@ export interface MeshAvatarProps {
   cutout?: string;
   dark?: boolean;
   unreadColor?: string;
+  /** Pinned rows carry a separate bottom-left badge that stacks with the status cue. */
+  pinned?: boolean;
+  pinColor?: string;
+  pinForeground?: string;
 }
 
 export const MeshAvatar = memo(function MeshAvatar({
@@ -123,6 +161,9 @@ export const MeshAvatar = memo(function MeshAvatar({
   cutout = "#111114",
   dark = true,
   unreadColor = "#3fb68b",
+  pinned = false,
+  pinColor = "#7aa2f7",
+  pinForeground = "#0b0c10",
 }: MeshAvatarProps) {
   let badge = null;
   if (cue === "unread") badge = <UnreadBadge cutout={cutout} color={unreadColor} />;
@@ -149,6 +190,7 @@ export const MeshAvatar = memo(function MeshAvatar({
         <Icon icon={meshAvatarIcon(seed)} size={AVATAR_SIZE} color="transparent" />
       </View>
       {badge}
+      {pinned ? <PinBadge cutout={cutout} color={pinColor} foreground={pinForeground} /> : null}
     </View>
   );
 });
