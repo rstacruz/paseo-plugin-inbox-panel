@@ -534,10 +534,10 @@ function renderUpdatePanel(display: UpdateDisplay, metaHtml: string) {
         </div>`;
 }
 
-/** Pin marker on the avatar: an accent disc in the bottom-left corner, opposite the status badge. */
+/** Pin marker on the avatar: an accent glyph on a surface-colored cutout in the bottom-left corner. */
 function renderPinBadge() {
-  const glyph = `<svg width="8" height="8" viewBox="0 0.5 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS.Pin}</svg>`;
-  return `<span class="row-avatar-pin" aria-hidden="true"><span class="row-avatar-pin-disc">${glyph}</span></span>`;
+  const glyph = `<svg width="10" height="10" viewBox="0 0.5 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS.Pin}</svg>`;
+  return `<span class="row-avatar-pin" aria-hidden="true">${glyph}</span>`;
 }
 
 /** Badge on the avatar: a green dot for unread, a blue spinner for running, a neutral check for settled, or a neutral clock for snoozed. */
@@ -818,13 +818,9 @@ const PANEL_CSS = `
   .row-avatar-check { width: 11px; height: 11px; border-radius: 50%; display: grid; place-items: center; background: #8b8b96; color: #111114; }
   .row-avatar-pin {
     position: absolute; left: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%;
-    display: grid; place-items: center; background: var(--panel);
+    display: grid; place-items: center; background: var(--panel); color: var(--accent);
   }
-  .row-avatar-pin-disc {
-    width: 10px; height: 10px; border-radius: 50%; display: grid; place-items: center;
-    background: var(--accent); color: #0b0c10;
-  }
-  .row-avatar-pin-disc svg { display: block; }
+  .row-avatar-pin svg { display: block; }
   .row-main.active .row-avatar-badge, .row-main.active .row-avatar-pin { background: #29292c; }
   .row-main.hovered:not(.active) .row-avatar-badge, .row-main.hovered:not(.active) .row-avatar-pin { background: #1f1f22; }
   .row-content { flex: 1; min-width: 0; }

@@ -74,9 +74,9 @@ function RunningBadge({ cutout }: { cutout: string }) {
   );
 }
 
-function PinBadge({ cutout, color, foreground }: { cutout: string; color: string; foreground: string }) {
+function PinBadge({ cutout, color }: { cutout: string; color: string }) {
   const icon: PluginSvgIcon = {
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0.5 24 24" fill="none" stroke="${foreground}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`,
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0.5 24 24" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`,
   };
   return (
     <View
@@ -95,18 +95,7 @@ function PinBadge({ cutout, color, foreground }: { cutout: string; color: string
         webTransition,
       ]}
     >
-      <View
-        style={{
-          width: 10,
-          height: 10,
-          borderRadius: 5,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: color,
-        }}
-      >
-        <Icon icon={icon} size={8} color="transparent" />
-      </View>
+      <Icon icon={icon} size={10} color="transparent" />
     </View>
   );
 }
@@ -155,7 +144,6 @@ export interface MeshAvatarProps {
   /** Pinned rows carry a separate bottom-left badge that stacks with the status cue. */
   pinned?: boolean;
   pinColor?: string;
-  pinForeground?: string;
 }
 
 export const MeshAvatar = memo(function MeshAvatar({
@@ -166,7 +154,6 @@ export const MeshAvatar = memo(function MeshAvatar({
   unreadColor = "#3fb68b",
   pinned = false,
   pinColor = "#7aa2f7",
-  pinForeground = "#0b0c10",
 }: MeshAvatarProps) {
   let badge = null;
   if (cue === "unread") badge = <UnreadBadge cutout={cutout} color={unreadColor} />;
@@ -193,7 +180,7 @@ export const MeshAvatar = memo(function MeshAvatar({
         <Icon icon={meshAvatarIcon(seed)} size={AVATAR_SIZE} color="transparent" />
       </View>
       {badge}
-      {pinned ? <PinBadge cutout={cutout} color={pinColor} foreground={pinForeground} /> : null}
+      {pinned ? <PinBadge cutout={cutout} color={pinColor} /> : null}
     </View>
   );
 });

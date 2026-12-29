@@ -112,7 +112,7 @@ async function main() {
   assert.ok(withAvatars.includes('data-cue="settled"'), "settled rows mark the avatar");
   assert.ok(withAvatars.includes('class="row-avatar-check"'), "settled rows show the check badge");
   assert.ok(withAvatars.includes('class="row-avatar-pin"'), "pinned rows mark the avatar with a pin badge");
-  assert.ok(withAvatars.includes('class="row-avatar-pin-disc"'), "pinned rows draw the accent pin disc");
+  assert.ok(!withAvatars.includes('class="row-avatar-pin-disc"'), "the pin badge uses the row surface, not a filled disc");
   assert.ok(!withAvatars.includes('class="status-ic spin"'), "the row spinner is not duplicated when avatars are on");
   const pinnedUnread = renderPanel(
     { ...fixture, state: { ...fixture.state, "release-checklist": applyOp(fixture.state["release-checklist"] ?? {}, "unread", NOW) } },

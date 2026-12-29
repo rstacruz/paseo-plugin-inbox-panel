@@ -1209,7 +1209,6 @@ function Row({
                   unreadColor={theme.colors.statusSuccess}
                   pinned={pinned}
                   pinColor={theme.colors.accent}
-                  pinForeground={theme.colors.accentForeground}
                 />
               </View>
             ) : null}
