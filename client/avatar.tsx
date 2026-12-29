@@ -9,6 +9,10 @@ import { meshAvatarIcon } from "./mesh-avatar";
 
 export const AVATAR_SIZE = 32;
 
+/** Running and settled rows don't need attention, so their avatar fades and desaturates; the badge stays opaque. */
+const DIMMED_OPACITY = 0.3;
+const DIMMED_FILTER = "saturate(30%)";
+
 const RUNNING_ICON: PluginSvgIcon = {
   svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#38bdf8" stroke-opacity=".25" stroke-width="2.8"/><path d="M12 3A9 9 0 1 1 3 12" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/></svg>',
 };
@@ -124,6 +128,7 @@ export const MeshAvatar = memo(function MeshAvatar({
   if (cue === "unread") badge = <UnreadBadge cutout={cutout} color={unreadColor} />;
   else if (cue === "running") badge = <RunningBadge cutout={cutout} />;
   else if (cue === "settled") badge = <SettledBadge cutout={cutout} dark={dark} />;
+  const receded = cue === "running" || cue === "settled";
   return (
     <View
       aria-hidden
@@ -136,7 +141,8 @@ export const MeshAvatar = memo(function MeshAvatar({
           height: AVATAR_SIZE,
           borderRadius: AVATAR_SIZE / 2,
           overflow: "hidden",
-          opacity: cue === "settled" ? 0.68 : 1,
+          opacity: receded ? DIMMED_OPACITY : 1,
+          filter: receded ? DIMMED_FILTER : undefined,
         }}
       >
         <Icon icon={meshAvatarIcon(seed)} size={AVATAR_SIZE} color="transparent" />
