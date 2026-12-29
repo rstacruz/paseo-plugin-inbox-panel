@@ -9,7 +9,7 @@ import { meshAvatarIcon } from "./mesh-avatar";
 
 export const AVATAR_SIZE = 32;
 
-/** Running and settled rows don't need attention, so their avatar fades and desaturates; the badge stays opaque. */
+/** Running and settled rows don't need attention, so their avatar fades; settled also desaturates. The badge stays opaque. */
 const DIMMED_OPACITY = 0.3;
 const DIMMED_FILTER = "saturate(30%)";
 
@@ -143,7 +143,7 @@ export const MeshAvatar = memo(function MeshAvatar({
           borderRadius: AVATAR_SIZE / 2,
           overflow: "hidden",
           opacity: receded ? DIMMED_OPACITY : 1,
-          filter: receded ? DIMMED_FILTER : undefined,
+          filter: cue === "settled" ? DIMMED_FILTER : undefined,
         }}
       >
         <Icon icon={meshAvatarIcon(seed)} size={AVATAR_SIZE} color="transparent" />
