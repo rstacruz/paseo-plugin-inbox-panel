@@ -16,6 +16,7 @@ import {
   type StatusTone,
   type SnoozeUnit,
   activityTime,
+  avatarCue,
   customSnoozeUntil,
   applyOp,
   isSettling,
@@ -194,22 +195,39 @@ function useNow(intervalMs: number): number {
   return now;
 }
 
+const OVERLAY_ALPHA = {
+  dark: { hover: 0.06, active: 0.1 },
+  light: { hover: 0.05, active: 0.08 },
+};
+
+function parseRgb(color: string) {
+  const value = color.trim();
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value);
+  if (hex) {
+    const digits = hex[1]!.length === 3 ? hex[1]!.replace(/./g, "$&$&") : hex[1]!;
+    const v = parseInt(digits, 16);
+    return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+  }
+  const rgb = /^rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/i.exec(value);
+  return rgb ? [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])] : null;
+}
+
+function mixColor(base: string, tint: string, alpha: number) {
+  const a = parseRgb(base);
+  const b = parseRgb(tint);
+  if (!a || !b) return base;
+  const channels = [0, 1, 2].map((i) => Math.round(a[i]! + (b[i]! - a[i]!) * alpha));
+  return `rgb(${channels[0]}, ${channels[1]}, ${channels[2]})`;
+}
+
 /** A light foreground means a dark theme. Hover and selection use translucent overlays so they match the host sidebar background. */
 function overlays(theme: PluginTheme) {
-  const fg = theme.colors.foreground;
-  let light = 0.9;
-  const hex = /^#([0-9a-f]{6})/i.exec(fg);
-  const rgb = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/i.exec(fg);
-  if (hex) {
-    const v = parseInt(hex[1]!, 16);
-    light = (((v >> 16) & 255) + ((v >> 8) & 255) + (v & 255)) / 765;
-  } else if (rgb) {
-    light = (Number(rgb[1]) + Number(rgb[2]) + Number(rgb[3])) / 765;
-  }
-  const dark = light > 0.5;
+  const fg = parseRgb(theme.colors.foreground);
+  const dark = fg ? (fg[0]! + fg[1]! + fg[2]!) / 765 > 0.5 : true;
+  const alpha = dark ? OVERLAY_ALPHA.dark : OVERLAY_ALPHA.light;
   return {
-    hover: dark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)",
-    active: dark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.08)",
+    hover: dark ? `rgba(255,255,255,${alpha.hover})` : `rgba(0,0,0,${alpha.hover})`,
+    active: dark ? `rgba(255,255,255,${alpha.active})` : `rgba(0,0,0,${alpha.active})`,
   };
 }
 
@@ -1038,6 +1056,14 @@ function Row({
   // Sideboard-style row menu: always visible by default, highlighted while hovered or open.
   const lit = hovered || menuOpen;
   const open = () => props.navigation.openWorkspace(wsRef);
+  const fg = parseRgb(theme.colors.foreground);
+  const darkTheme = fg ? (fg[0]! + fg[1]! + fg[2]!) / 765 > 0.5 : true;
+  const cue = showAvatars ? avatarCue(section, status) : null;
+  let avatarCutout = theme.colors.surface0;
+  if (active || lit) {
+    const alpha = darkTheme ? OVERLAY_ALPHA.dark : OVERLAY_ALPHA.light;
+    avatarCutout = mixColor(theme.colors.surface0, theme.colors.foreground, active ? alpha.active : alpha.hover);
+  }
   const inset = showAvatars ? 0 : 10;
   const topPad = showAvatars ? AVATAR_TOP_PAD : 0;
   const bottomPad = showAvatars ? AVATAR_BOTTOM_PAD : 0;
@@ -1119,17 +1145,24 @@ function Row({
   let slot: React.ReactNode;
   if (status) {
     const c = toneColor(theme, status.tone);
-    slot = (
-      <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={open} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 }}>
-        {status.dot ? (
+    const movedToAvatar = cue === "unread" || cue === "running";
+    let leading: React.ReactNode = null;
+    if (!movedToAvatar) {
+      if (status.dot) {
+        leading = (
           <View style={{ width: 13, height: 13, alignItems: "center", justifyContent: "center" }}>
             <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: c }} />
           </View>
-        ) : status.spin ? (
-          <Spinning name={status.icon ?? "LoaderCircle"} color={c} />
-        ) : (
-          <Icon name={status.icon ?? "Circle"} size={13} color={c} />
-        )}
+        );
+      } else if (status.spin) {
+        leading = <Spinning name={status.icon ?? "LoaderCircle"} color={c} />;
+      } else {
+        leading = <Icon name={status.icon ?? "Circle"} size={13} color={c} />;
+      }
+    }
+    slot = (
+      <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={open} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4 }}>
+        {leading}
         {status.extraIcon ? <Icon name={status.extraIcon} size={13} color={toneColor(theme, status.extraTone ?? status.tone)} /> : null}
         <Text style={{ color: c, fontSize: FONT.meta, fontWeight: "500" }}>{status.text}</Text>
       </Pressable>
@@ -1178,7 +1211,13 @@ function Row({
           <View style={{ flexDirection: "row", alignItems: "flex-start", paddingTop: topPad }}>
             {showAvatars ? (
               <View style={{ marginLeft: AVATAR_LEFT, marginRight: AVATAR_GAP, marginTop: AVATAR_NUDGE }}>
-                <MeshAvatar seed={ws.id} />
+                <MeshAvatar
+                  seed={ws.id}
+                  cue={cue}
+                  cutout={avatarCutout}
+                  dark={darkTheme}
+                  unreadColor={theme.colors.statusSuccess}
+                />
               </View>
             ) : null}
             <View style={{ flex: 1, minWidth: 0, paddingBottom: bottomPad }}>

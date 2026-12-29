@@ -281,6 +281,16 @@ export interface RowStatus {
   extraTone?: StatusTone;
 }
 
+export type AvatarCue = "unread" | "running" | "settled";
+
+/** Avatar badge shown when avatars are on. Needs-you, failed and woke rows keep their row icon. */
+export function avatarCue(section: Section, status: RowStatus | null) {
+  if (section === "settled") return "settled";
+  if (status?.spin) return "running";
+  if (status?.dot) return "unread";
+  return null;
+}
+
 /** One status per row (snoozed rows show only their wake time), in t3code's priority: needs you → running → failed → woke → finished; otherwise the time. */
 export function rowStatus(
   ws: PluginWorkspaceSnapshot,

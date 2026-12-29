@@ -22,6 +22,7 @@ import {
   SECTION_ORDER,
   activityTime,
   applyOp,
+  avatarCue,
   onAttention,
   onSnoozeTick,
   pullRequestBadge,
@@ -32,6 +33,7 @@ import {
   sectionOf,
   snoozeWakeLabel,
   sortKey,
+  type AvatarCue,
   type PullRequestBadge,
   type PullRequestInfo,
   type Section,
@@ -532,6 +534,17 @@ function renderUpdatePanel(display: UpdateDisplay, metaHtml: string) {
         </div>`;
 }
 
+/** Badge on the avatar: a green dot for unread, a blue spinner for running, or a neutral check for settled. */
+function renderAvatarCue(cue: AvatarCue) {
+  if (cue === "unread") {
+    return `<span class="row-avatar-badge" aria-hidden="true"><span class="row-avatar-dot"></span></span>`;
+  }
+  if (cue === "running") {
+    return `<span class="row-avatar-badge" aria-hidden="true"><svg class="row-avatar-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#38bdf8" stroke-opacity=".25" stroke-width="2.8"></circle><path d="M12 3A9 9 0 1 1 3 12" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"></path></svg></span>`;
+  }
+  return `<span class="row-avatar-badge" aria-hidden="true"><span class="row-avatar-check">${icon("Check", 9, 3.2)}</span></span>`;
+}
+
 function renderRow(
   fx: Fixture,
   section: Section,
@@ -547,13 +560,15 @@ function renderRow(
   const faded = recedes(ws, entry, section);
   const title = ws.title?.trim() || ws.name || "Untitled";
   const badge = fx.badges[ws.id];
+  const cue = showAvatars ? avatarCue(section, status) : null;
+  const movedToAvatar = cue === "unread" || cue === "running";
 
   let slot = "";
   if (status) {
-    const spin = status.spin ? " spin" : "";
-    const main = status.dot
-      ? `<span class="status-dot" aria-hidden="true"></span>`
-      : `<span class="status-ic${spin}">${status.icon ? icon(status.icon, 13) : ""}</span>`;
+    const dot = status.dot && !movedToAvatar ? `<span class="status-dot" aria-hidden="true"></span>` : "";
+    const spinner = status.spin && !movedToAvatar ? `<span class="status-ic spin">${status.icon ? icon(status.icon, 13) : ""}</span>` : "";
+    const plain = !status.dot && !status.spin ? `<span class="status-ic">${status.icon ? icon(status.icon, 13) : ""}</span>` : "";
+    const main = dot || spinner || plain;
     const extra = status.extraIcon
       ? `<span class="status-ic tone-${status.extraTone ?? status.tone}">${icon(status.extraIcon, 13)}</span>`
       : "";
@@ -604,7 +619,7 @@ function renderRow(
   if (flags.active) mainClasses.push("active");
   if (flags.hovered) mainClasses.push("hovered");
   const avatarHtml = showAvatars
-    ? `<span class="row-avatar" aria-hidden="true"><svg viewBox="0 0 32 32" width="32" height="32"><use href="#${avatarSymbolId(ws.id)}"/></svg></span>`
+    ? `<span class="row-avatar"${cue ? ` data-cue="${cue}"` : ""} aria-hidden="true"><span class="row-avatar-art"><svg viewBox="0 0 32 32" width="32" height="32"><use href="#${avatarSymbolId(ws.id)}"/></svg></span>${cue ? renderAvatarCue(cue) : ""}</span>`
     : "";
 
   return `<div class="${rowClasses.join(" ")}">
@@ -782,8 +797,20 @@ const PANEL_CSS = `
   .row-main.hovered:not(.active) { background: var(--hover); }
   .row-layout { display: flex; align-items: flex-start; }
   .row.avatars .row-layout { padding-top: 3px; }
-  .row-avatar { flex: 0 0 auto; width: 32px; height: 32px; margin: 7px 12px 0 10px; border-radius: 50%; overflow: hidden; }
-  .row-avatar svg { display: block; width: 32px; height: 32px; }
+  .row-avatar { position: relative; flex: 0 0 auto; width: 32px; height: 32px; margin: 7px 12px 0 10px; }
+  .row-avatar-art { display: block; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; }
+  .row-avatar-art svg { display: block; width: 32px; height: 32px; }
+  .row-avatar[data-cue="settled"] .row-avatar-art { opacity: .68; }
+  .row-avatar-badge {
+    position: absolute; top: -3.5px; right: -3.5px; width: 15px; height: 15px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--panel);
+  }
+  .row-avatar[data-cue="unread"] .row-avatar-badge { top: -3px; right: -3px; width: 14px; height: 14px; }
+  .row-avatar-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
+  .row-avatar-spin { display: block; width: 11px; height: 11px; animation: spin 1.1s linear infinite; }
+  .row-avatar-check { width: 11px; height: 11px; border-radius: 50%; display: grid; place-items: center; background: #8b8b96; color: #111114; }
+  .row-main.active .row-avatar-badge { background: #29292c; }
+  .row-main.hovered:not(.active) .row-avatar-badge { background: #1f1f22; }
   .row-content { flex: 1; min-width: 0; }
   .row.avatars .row-content { padding-bottom: 3px; }
   .row.avatars .row-top { padding-left: 0; }
