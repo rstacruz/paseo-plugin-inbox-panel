@@ -95,7 +95,7 @@ function PinBadge({ cutout, color }: { cutout: string; color: string }) {
         webTransition,
       ]}
     >
-      <Icon icon={icon} size={10} color="transparent" />
+      <Icon icon={icon} size={9} color="transparent" />
     </View>
   );
 }

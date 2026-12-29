@@ -536,7 +536,7 @@ function renderUpdatePanel(display: UpdateDisplay, metaHtml: string) {
 
 /** Pin marker on the avatar: an accent glyph on a surface-colored cutout in the bottom-left corner. */
 function renderPinBadge() {
-  const glyph = `<svg width="10" height="10" viewBox="0 0.5 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS.Pin}</svg>`;
+  const glyph = `<svg width="9" height="9" viewBox="0 0.5 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS.Pin}</svg>`;
   return `<span class="row-avatar-pin" aria-hidden="true">${glyph}</span>`;
 }
 
