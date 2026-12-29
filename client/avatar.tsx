@@ -74,7 +74,7 @@ function RunningBadge({ cutout }: { cutout: string }) {
   );
 }
 
-function SettledBadge({ cutout, dark }: { cutout: string; dark: boolean }) {
+function NeutralBadge({ cutout, dark, icon }: { cutout: string; dark: boolean; icon: "Check" | "Clock" }) {
   return (
     <View
       style={[
@@ -102,7 +102,7 @@ function SettledBadge({ cutout, dark }: { cutout: string; dark: boolean }) {
           backgroundColor: dark ? "#8b8b96" : "#52525b",
         }}
       >
-        <Icon name="Check" size={9} color={dark ? "#111114" : "#ffffff"} />
+        <Icon name={icon} size={9} color={dark ? "#111114" : "#ffffff"} />
       </View>
     </View>
   );
@@ -127,8 +127,9 @@ export const MeshAvatar = memo(function MeshAvatar({
   let badge = null;
   if (cue === "unread") badge = <UnreadBadge cutout={cutout} color={unreadColor} />;
   else if (cue === "running") badge = <RunningBadge cutout={cutout} />;
-  else if (cue === "settled") badge = <SettledBadge cutout={cutout} dark={dark} />;
-  const receded = cue === "running" || cue === "settled";
+  else if (cue === "settled") badge = <NeutralBadge cutout={cutout} dark={dark} icon="Check" />;
+  else if (cue === "snoozed") badge = <NeutralBadge cutout={cutout} dark={dark} icon="Clock" />;
+  const receded = cue === "running" || cue === "settled" || cue === "snoozed";
   return (
     <View
       aria-hidden

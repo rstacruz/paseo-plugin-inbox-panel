@@ -534,7 +534,7 @@ function renderUpdatePanel(display: UpdateDisplay, metaHtml: string) {
         </div>`;
 }
 
-/** Badge on the avatar: a green dot for unread, a blue spinner for running, or a neutral check for settled. */
+/** Badge on the avatar: a green dot for unread, a blue spinner for running, a neutral check for settled, or a neutral clock for snoozed. */
 function renderAvatarCue(cue: AvatarCue) {
   if (cue === "unread") {
     return `<span class="row-avatar-badge" aria-hidden="true"><span class="row-avatar-dot"></span></span>`;
@@ -542,7 +542,8 @@ function renderAvatarCue(cue: AvatarCue) {
   if (cue === "running") {
     return `<span class="row-avatar-badge" aria-hidden="true"><svg class="row-avatar-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#38bdf8" stroke-opacity=".25" stroke-width="2.8"></circle><path d="M12 3A9 9 0 1 1 3 12" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"></path></svg></span>`;
   }
-  return `<span class="row-avatar-badge" aria-hidden="true"><span class="row-avatar-check">${icon("Check", 9, 3.2)}</span></span>`;
+  const glyph = cue === "snoozed" ? icon("Clock", 9, 3.2) : icon("Check", 9, 3.2);
+  return `<span class="row-avatar-badge" aria-hidden="true"><span class="row-avatar-check">${glyph}</span></span>`;
 }
 
 function renderRow(
@@ -799,7 +800,7 @@ const PANEL_CSS = `
   .row-avatar { position: relative; flex: 0 0 auto; width: 32px; height: 32px; margin: 7px 12px 0 10px; }
   .row-avatar-art { display: block; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; }
   .row-avatar-art svg { display: block; width: 32px; height: 32px; }
-  .row-avatar[data-cue="running"] .row-avatar-art, .row-avatar[data-cue="settled"] .row-avatar-art { opacity: .3; filter: saturate(30%); }
+  .row-avatar[data-cue="running"] .row-avatar-art, .row-avatar[data-cue="settled"] .row-avatar-art, .row-avatar[data-cue="snoozed"] .row-avatar-art { opacity: .3; filter: saturate(30%); }
   .row-avatar-badge {
     position: absolute; top: -3.5px; right: -3.5px; width: 15px; height: 15px; border-radius: 50%;
     display: grid; place-items: center; background: var(--panel);
