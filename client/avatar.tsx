@@ -75,6 +75,9 @@ function RunningBadge({ cutout }: { cutout: string }) {
 }
 
 function PinBadge({ cutout, color, foreground }: { cutout: string; color: string; foreground: string }) {
+  const icon: PluginSvgIcon = {
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0.5 24 24" fill="none" stroke="${foreground}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`,
+  };
   return (
     <View
       style={[
@@ -102,7 +105,7 @@ function PinBadge({ cutout, color, foreground }: { cutout: string; color: string
           backgroundColor: color,
         }}
       >
-        <Icon name="Pin" size={6.5} color={foreground} />
+        <Icon icon={icon} size={8} color="transparent" />
       </View>
     </View>
   );

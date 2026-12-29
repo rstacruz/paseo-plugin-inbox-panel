@@ -438,7 +438,7 @@ const PATHS: Record<string, string> = {
     '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',
   MoreHorizontal:
     '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
-  Pin: '<path d="M12 17v5"/><path d="M9 10.6a2 2 0 0 1-1 1.7V15h8v-2.7a2 2 0 0 1-1-1.7L14 5h1V3H9v2h1z"/>',
+  Pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
   Folder:
     '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
   Server:
@@ -536,7 +536,8 @@ function renderUpdatePanel(display: UpdateDisplay, metaHtml: string) {
 
 /** Pin marker on the avatar: an accent disc in the bottom-left corner, opposite the status badge. */
 function renderPinBadge() {
-  return `<span class="row-avatar-pin" aria-hidden="true"><span class="row-avatar-pin-disc">${icon("Pin", 6.5, 2.5)}</span></span>`;
+  const glyph = `<svg width="8" height="8" viewBox="0 0.5 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS.Pin}</svg>`;
+  return `<span class="row-avatar-pin" aria-hidden="true"><span class="row-avatar-pin-disc">${glyph}</span></span>`;
 }
 
 /** Badge on the avatar: a green dot for unread, a blue spinner for running, a neutral check for settled, or a neutral clock for snoozed. */
