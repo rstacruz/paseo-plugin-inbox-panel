@@ -1,0 +1,41 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-29T02:06:17.072Z" },
+  "title": "Inbox Panel — 30-second social demo",
+  "launch": { "view": "canvas", "page": "storyboard" },
+  "pages": [
+    { "id": "storyboard", "name": "Storyboard" },
+    { "id": "hyperframes", "name": "HyperFrames build" }
+  ],
+  "boards": {
+    "Shot-01-Chaos.dc.html": { "x": 0, "y": 340, "w": 600, "h": 1148, "title": "Shot 01 — Chaos", "page": "storyboard" },
+    "Shot-02-Punch.dc.html": { "x": 680, "y": 340, "w": 600, "h": 1148, "title": "Shot 02 — Punch", "page": "storyboard" },
+    "Shot-03-Transition.dc.html": { "x": 1360, "y": 340, "w": 600, "h": 1148, "title": "Shot 03 — Reveal", "page": "storyboard" },
+    "Shot-04-Sorted.dc.html": { "x": 2040, "y": 340, "w": 600, "h": 1148, "title": "Shot 04 — Sorted", "page": "storyboard" },
+    "Shot-05-NeedsYou.dc.html": { "x": 2720, "y": 340, "w": 600, "h": 1148, "title": "Shot 05 — Needs you", "page": "storyboard" },
+    "Shot-06-Snooze.dc.html": { "x": 0, "y": 1820, "w": 600, "h": 1148, "title": "Shot 06 — Snooze", "page": "storyboard" },
+    "Shot-07-Settle.dc.html": { "x": 680, "y": 1820, "w": 600, "h": 1148, "title": "Shot 07 — Settle", "page": "storyboard" },
+    "Shot-08-Hosts.dc.html": { "x": 1360, "y": 1820, "w": 600, "h": 1148, "title": "Shot 08 — Hosts", "page": "storyboard" },
+    "Shot-09-Recap.dc.html": { "x": 2040, "y": 1820, "w": 600, "h": 1148, "title": "Shot 09 — Recap", "page": "storyboard" },
+    "Shot-10-Install.dc.html": { "x": 2720, "y": 1820, "w": 600, "h": 1148, "title": "Shot 10 — Install", "page": "storyboard" },
+    "Production-Sheet.dc.html": { "x": 0, "y": 0, "w": 1280, "h": 1280, "title": "Production sheet — HyperFrames build", "page": "hyperframes" }
+  },
+  "order": [
+    "Shot-01-Chaos.dc.html",
+    "Shot-02-Punch.dc.html",
+    "Shot-03-Transition.dc.html",
+    "Shot-04-Sorted.dc.html",
+    "Shot-05-NeedsYou.dc.html",
+    "Shot-06-Snooze.dc.html",
+    "Shot-07-Settle.dc.html",
+    "Shot-08-Hosts.dc.html",
+    "Shot-09-Recap.dc.html",
+    "Shot-10-Install.dc.html",
+    "Production-Sheet.dc.html"
+  ],
+  "notes": {
+    "title-main": { "kind": "title1", "x": 0, "y": 36, "text": "Inbox Panel — 30-second social demo", "maxW": 3320, "page": "storyboard" },
+    "title-row2": { "kind": "title1", "x": 0, "y": 1580, "text": "Snooze → Settle → Hosts → Recap → Install", "maxW": 3320, "page": "storyboard" }
+  },
+  "designSystems": []
+}
