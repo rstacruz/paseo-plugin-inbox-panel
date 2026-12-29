@@ -25,7 +25,11 @@ async function main() {
     assert.ok(shared.includes(label), `shared inbox logic is missing status label: ${label}`);
     assert.ok(demo.includes(label), `demo page is missing status label: ${label}`);
   }
-  assert.ok(demo.includes("status-dot"), "finished unread rows show a filled dot");
+  const demoMarkup = demo.replace(/<style>[\s\S]*?<\/style>/g, "");
+  assert.ok(demoMarkup.includes('data-cue="unread"'), "finished unread rows show the dot on the avatar");
+  assert.ok(demoMarkup.includes('data-cue="running"'), "running rows show the spinner on the avatar");
+  assert.ok(!demoMarkup.includes('class="status-dot"'), "the row dot is not duplicated when avatars are on");
+  assert.ok(demoMarkup.includes('<svg class="row-avatar-spin"'), "the avatar spinner is drawn");
   // A running agent settled during its turn keeps its timer and shows a settle mark next to the spinner.
   const settlingDemo = renderDemoPage(
     { ...fixture, state: { ...fixture.state, "postgres-17": applyOp({}, "settle", NOW) } },
@@ -95,9 +99,25 @@ async function main() {
   );
   assert.ok(!demo.includes("row-divider"), "rows have no horizontal rules");
   const minimal = renderPanel(fixture, { updateMode: "none" });
+  assert.ok(minimal.includes('class="status-dot"'), "the row dot returns when avatars are off");
+  assert.ok(minimal.includes('class="status-ic spin"'), "the row spinner returns when avatars are off");
   assert.ok(!minimal.includes('class="update-inline"'), "minimal mode hides running subtitles");
   assert.ok(minimal.includes('class="row-menu absolute"'), "minimal keeps the menu at the bottom right");
   assert.ok(minimal.includes('class="row-bottom'), "minimal rows use the compact metadata line");
+  const withAvatars = renderPanel(fixture, {
+    updateMode: "none",
+    showAvatars: true,
+    settled: { collapsed: false },
+  });
+  assert.ok(withAvatars.includes('data-cue="settled"'), "settled rows mark the avatar");
+  assert.ok(withAvatars.includes('class="row-avatar-check"'), "settled rows show the check badge");
+  assert.ok(!withAvatars.includes('class="status-ic spin"'), "the row spinner is not duplicated when avatars are on");
+  const unreadSettled = renderPanel(
+    { ...fixture, state: { ...fixture.state, "settled-release-notes": applyOp(fixture.state["settled-release-notes"] ?? {}, "unread", NOW) } },
+    { updateMode: "none", showAvatars: true, settled: { collapsed: false } },
+  );
+  assert.ok(unreadSettled.includes('<span class="row-avatar" data-cue="unread"'), "a settled row marked unread shows the unread dot on its avatar");
+  assert.ok(!unreadSettled.includes('class="status-dot"'), "the unread dot is not duplicated on a settled-unread row");
   const defaultPanel = renderPanel(fixture, { updateMode: "recap" });
   assert.ok(
     !defaultPanel.includes("row-avatar") && defaultPanel.includes('class="row-layout"'),

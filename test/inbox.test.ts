@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import type { PluginWorkspaceSnapshot } from "@getpaseo/plugin";
 import type { InboxEntry } from "../shared/contract";
-import { activityTime, applyOp, customSnoozeUntil, findSnoozePreset, isSettling, isUnread, onAttention, onSnoozeTick, onTurnStart, pullRequestBadge, resolveSnoozePresets, rowStatus, sectionOf, snoozeWakeLabel, sortKey } from "../shared/inbox";
+import { activityTime, applyOp, avatarCue, customSnoozeUntil, findSnoozePreset, isSettling, isUnread, onAttention, onSnoozeTick, onTurnStart, pullRequestBadge, resolveSnoozePresets, rowStatus, sectionOf, snoozeWakeLabel, sortKey } from "../shared/inbox";
 
 const T0 = Date.parse("2026-11-21T12:00:00Z");
 const iso = (t: number) => new Date(t).toISOString();
@@ -143,6 +143,27 @@ function ws(over: Partial<PluginWorkspaceSnapshot> = {}): PluginWorkspaceSnapsho
   assert.equal(finished?.icon, undefined);
   assert.equal(rowStatus(ws(), e, "inbox", T0 + 5 * 60_000)?.text, "5m");
   assert.equal(rowStatus(ws(), applyOp(e, "read", T0 + 1), "inbox", T0 + 1), null);
+}
+
+// 8b. Avatar cue: only unread finished, running (including pending settle), and settled rows badge the avatar
+{
+  const finished = rowStatus(ws(), onAttention({}, "finished", T0), "inbox", T0);
+  assert.equal(avatarCue("inbox", finished), "unread");
+  assert.equal(avatarCue("pinned", finished), "unread");
+  assert.equal(avatarCue("inbox", rowStatus(ws(), applyOp(onAttention({}, "finished", T0), "read", T0 + 1), "inbox", T0 + 1)), null);
+  assert.equal(avatarCue("inbox", rowStatus(ws({ status: "needs_input" }), undefined, "inbox", T0)), null);
+  assert.equal(avatarCue("inbox", rowStatus(ws({ status: "failed" }), undefined, "inbox", T0)), null);
+  const running = rowStatus(ws({ status: "running" }), undefined, "working", T0);
+  assert.equal(avatarCue("working", running), "running");
+  const settling = rowStatus(ws({ status: "running" }), applyOp({}, "settle", T0), "working", T0);
+  assert.equal(avatarCue("working", settling), "running");
+  assert.equal(avatarCue("pinned", rowStatus(ws({ status: "running" }), applyOp({}, "settle", T0), "pinned", T0)), "running");
+  assert.equal(avatarCue("settled", null), "settled");
+  const settledUnread = rowStatus(ws(), applyOp(applyOp({}, "settle", T0), "unread", T0 + 1), "settled", T0 + 1);
+  assert.ok(settledUnread?.dot);
+  assert.equal(avatarCue("settled", settledUnread), "unread");
+  const woke = rowStatus(ws(), onSnoozeTick(applyOp({}, "snooze", T0 - 3600_000, T0 - 1000), T0), "inbox", T0);
+  assert.equal(avatarCue("inbox", woke), null);
 }
 
 // 9. Pull request badge: state icon by lifecycle; CI result only while the PR is open
