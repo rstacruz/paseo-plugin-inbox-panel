@@ -202,9 +202,10 @@ const OVERLAY_ALPHA = {
 
 function parseRgb(color: string) {
   const value = color.trim();
-  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value);
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(value);
   if (hex) {
-    const digits = hex[1]!.length === 3 ? hex[1]!.replace(/./g, "$&$&") : hex[1]!;
+    const raw = hex[1]!;
+    const digits = raw.length === 3 ? raw.replace(/./g, "$&$&") : raw.slice(0, 6);
     const v = parseInt(digits, 16);
     return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
   }
@@ -225,9 +226,10 @@ function overlays(theme: PluginTheme) {
   const fg = parseRgb(theme.colors.foreground);
   const dark = fg ? (fg[0]! + fg[1]! + fg[2]!) / 765 > 0.5 : true;
   const alpha = dark ? OVERLAY_ALPHA.dark : OVERLAY_ALPHA.light;
+  const tint = dark ? "255,255,255" : "0,0,0";
   return {
-    hover: dark ? `rgba(255,255,255,${alpha.hover})` : `rgba(0,0,0,${alpha.hover})`,
-    active: dark ? `rgba(255,255,255,${alpha.active})` : `rgba(0,0,0,${alpha.active})`,
+    hover: `rgba(${tint},${alpha.hover})`,
+    active: `rgba(${tint},${alpha.active})`,
   };
 }
 
@@ -1062,7 +1064,8 @@ function Row({
   let avatarCutout = theme.colors.surface0;
   if (active || lit) {
     const alpha = darkTheme ? OVERLAY_ALPHA.dark : OVERLAY_ALPHA.light;
-    avatarCutout = mixColor(theme.colors.surface0, theme.colors.foreground, active ? alpha.active : alpha.hover);
+    const tint = darkTheme ? "#ffffff" : "#000000";
+    avatarCutout = mixColor(theme.colors.surface0, tint, active ? alpha.active : alpha.hover);
   }
   const inset = showAvatars ? 0 : 10;
   const topPad = showAvatars ? AVATAR_TOP_PAD : 0;

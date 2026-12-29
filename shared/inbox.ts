@@ -285,9 +285,9 @@ export type AvatarCue = "unread" | "running" | "settled";
 
 /** Avatar badge shown when avatars are on. Needs-you, failed and woke rows keep their row icon. */
 export function avatarCue(section: Section, status: RowStatus | null) {
-  if (section === "settled") return "settled";
   if (status?.spin) return "running";
   if (status?.dot) return "unread";
+  if (section === "settled") return "settled";
   return null;
 }
 

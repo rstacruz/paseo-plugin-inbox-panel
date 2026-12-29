@@ -159,6 +159,9 @@ function ws(over: Partial<PluginWorkspaceSnapshot> = {}): PluginWorkspaceSnapsho
   assert.equal(avatarCue("working", settling), "running");
   assert.equal(avatarCue("pinned", rowStatus(ws({ status: "running" }), applyOp({}, "settle", T0), "pinned", T0)), "running");
   assert.equal(avatarCue("settled", null), "settled");
+  const settledUnread = rowStatus(ws(), applyOp(applyOp({}, "settle", T0), "unread", T0 + 1), "settled", T0 + 1);
+  assert.ok(settledUnread?.dot);
+  assert.equal(avatarCue("settled", settledUnread), "unread");
   const woke = rowStatus(ws(), onSnoozeTick(applyOp({}, "snooze", T0 - 3600_000, T0 - 1000), T0), "inbox", T0);
   assert.equal(avatarCue("inbox", woke), null);
 }

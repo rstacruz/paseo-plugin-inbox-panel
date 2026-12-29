@@ -4,6 +4,7 @@ import { Animated, Easing, View } from "react-native";
 import type { PluginSvgIcon } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import type { AvatarCue } from "../shared/inbox";
+import { webTransition } from "./anim";
 import { meshAvatarIcon } from "./mesh-avatar";
 
 export const AVATAR_SIZE = 32;
@@ -15,17 +16,20 @@ const RUNNING_ICON: PluginSvgIcon = {
 function UnreadBadge({ cutout, color }: { cutout: string; color: string }) {
   return (
     <View
-      style={{
-        position: "absolute",
-        top: -3,
-        right: -3,
-        width: 14,
-        height: 14,
-        borderRadius: 7,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: cutout,
-      }}
+      style={[
+        {
+          position: "absolute",
+          top: -3,
+          right: -3,
+          width: 14,
+          height: 14,
+          borderRadius: 7,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: cutout,
+        },
+        webTransition,
+      ]}
     >
       <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />
     </View>
@@ -44,17 +48,20 @@ function RunningBadge({ cutout }: { cutout: string }) {
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   return (
     <View
-      style={{
-        position: "absolute",
-        top: -3.5,
-        right: -3.5,
-        width: 15,
-        height: 15,
-        borderRadius: 7.5,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: cutout,
-      }}
+      style={[
+        {
+          position: "absolute",
+          top: -3.5,
+          right: -3.5,
+          width: 15,
+          height: 15,
+          borderRadius: 7.5,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: cutout,
+        },
+        webTransition,
+      ]}
     >
       <Animated.View style={{ transform: [{ rotate }] }}>
         <Icon icon={RUNNING_ICON} size={11} color="transparent" />
@@ -66,17 +73,20 @@ function RunningBadge({ cutout }: { cutout: string }) {
 function SettledBadge({ cutout, dark }: { cutout: string; dark: boolean }) {
   return (
     <View
-      style={{
-        position: "absolute",
-        top: -3.5,
-        right: -3.5,
-        width: 15,
-        height: 15,
-        borderRadius: 7.5,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: cutout,
-      }}
+      style={[
+        {
+          position: "absolute",
+          top: -3.5,
+          right: -3.5,
+          width: 15,
+          height: 15,
+          borderRadius: 7.5,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: cutout,
+        },
+        webTransition,
+      ]}
     >
       <View
         style={{
