@@ -709,7 +709,7 @@ export function renderPanel(fx: Fixture, spec: PanelSpec, now = NOW) {
     fx.hosts.length > 1
       ? `<button class="top-host" type="button" aria-label="Host filter: All hosts"><span>All hosts</span>${icon("ChevronDown", 14)}</button>`
       : `<span class="top-spacer"></span>`;
-  const optionsButton = `<button class="top-options${updateMode !== "none" ? " active" : ""}" type="button" title="Update details" aria-label="Update details">${icon("SlidersHorizontal", 15)}</button>`;
+  const optionsButton = `<button class="top-options" type="button" title="Update details" aria-label="Update details">${icon("SlidersHorizontal", 15)}</button>`;
   return `<aside class="sidebar" role="img" aria-label="Inbox Panel sidebar with pinned, inbox, running, snoozed and settled agents">
     <div class="top-bar">${hostButton}${optionsButton}</div>
     <div class="sidebar-scroll">
@@ -755,7 +755,6 @@ const PANEL_CSS = `
     display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
     border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer;
   }
-  .top-options.active { color: var(--accent); }
   .top-spacer { flex: 1; }
   .sidebar-scroll { flex: 1; display: flex; flex-direction: column; padding-top: 4px; padding-bottom: 12px; }
   .section { margin-top: 8px; }

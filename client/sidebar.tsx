@@ -381,7 +381,6 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
         colors={colors}
         hosts={hosts}
         activeHost={activeHost}
-        updateMode={updateMode}
         hostOpen={popover === "host"}
         displayOpen={popover === "display"}
         onToggleHost={() => setPopover((current) => (current === "host" ? null : "host"))}
@@ -485,19 +484,12 @@ interface HostOption {
   status: string;
 }
 
-function optionsIconColor(theme: PluginTheme, updateMode: UpdateMode, active: boolean) {
-  if (updateMode !== "none") return theme.colors.accent;
-  if (active) return theme.colors.foreground;
-  return theme.colors.foregroundMuted;
-}
-
 /** Fixed top bar: the host dropdown on the left (only with multiple hosts) and the borderless display-options button on the right. */
 function TopBar({
   theme,
   colors,
   hosts,
   activeHost,
-  updateMode,
   hostOpen,
   displayOpen,
   onToggleHost,
@@ -507,18 +499,15 @@ function TopBar({
   colors: Colors;
   hosts: readonly HostOption[];
   activeHost: string | null;
-  updateMode: UpdateMode;
   hostOpen: boolean;
   displayOpen: boolean;
   onToggleHost: () => void;
   onToggleDisplay: () => void;
 }) {
   const [hostRef, hostHover] = useHover();
-  const [optionsRef, optionsHover] = useHover();
   const selectedHost = activeHost != null ? hosts.find((host) => host.serverId === activeHost) : undefined;
   const activeLabel = selectedHost?.label ?? "All hosts";
   const online = selectedHost?.status === "online";
-  const iconColor = optionsIconColor(theme, updateMode, optionsHover || displayOpen);
   return (
     <View
       style={{
@@ -572,17 +561,15 @@ function TopBar({
       ) : (
         <View style={{ flex: 1 }} />
       )}
-      <View ref={optionsRef}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Update details"
-          accessibilityState={{ expanded: displayOpen }}
-          onPress={onToggleDisplay}
-          style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center", backgroundColor: "transparent", borderWidth: 0 }}
-        >
-          <Icon name="SlidersHorizontal" size={15} color={iconColor} />
-        </Pressable>
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Update details"
+        accessibilityState={{ expanded: displayOpen }}
+        onPress={onToggleDisplay}
+        style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center", backgroundColor: "transparent", borderWidth: 0 }}
+      >
+        <Icon name="SlidersHorizontal" size={15} color={theme.colors.foregroundMuted} />
+      </Pressable>
     </View>
   );
 }
