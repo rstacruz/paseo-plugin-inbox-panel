@@ -102,7 +102,7 @@ function NeutralBadge({ cutout, dark, icon }: { cutout: string; dark: boolean; i
           backgroundColor: dark ? "#8b8b96" : "#52525b",
         }}
       >
-        <Icon name={icon} size={9} color={dark ? "#111114" : "#ffffff"} />
+        <Icon name={icon} size={icon === "Clock" ? 7 : 9} color={dark ? "#111114" : "#ffffff"} />
       </View>
     </View>
   );

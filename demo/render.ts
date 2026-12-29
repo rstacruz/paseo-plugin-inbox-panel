@@ -542,7 +542,7 @@ function renderAvatarCue(cue: AvatarCue) {
   if (cue === "running") {
     return `<span class="row-avatar-badge" aria-hidden="true"><svg class="row-avatar-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#38bdf8" stroke-opacity=".25" stroke-width="2.8"></circle><path d="M12 3A9 9 0 1 1 3 12" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"></path></svg></span>`;
   }
-  const glyph = cue === "snoozed" ? icon("Clock", 9, 3.2) : icon("Check", 9, 3.2);
+  const glyph = cue === "snoozed" ? icon("Clock", 7, 3.2) : icon("Check", 9, 3.2);
   return `<span class="row-avatar-badge" aria-hidden="true"><span class="row-avatar-check">${glyph}</span></span>`;
 }
 
