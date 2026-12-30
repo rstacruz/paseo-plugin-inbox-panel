@@ -154,7 +154,7 @@ describe("demo renderer", () => {
 
   it("renders panel modes, avatar cues and catalogue frames", () => {
     assert.ok(catalogue.includes("Inbox Panel"), "catalogue uses the Inbox Panel name");
-    const minimal = renderPanel(fixture, { updateMode: "none" });
+    const minimal = renderPanel(fixture, { updateMode: "none", showAvatars: false });
     assert.ok(minimal.includes('class="status-dot"'), "the row dot returns when avatars are off");
     assert.ok(minimal.includes('class="status-ic spin"'), "the row spinner returns when avatars are off");
     assert.ok(!minimal.includes('class="update-inline"'), "minimal mode hides running subtitles");
@@ -196,10 +196,10 @@ describe("demo renderer", () => {
     );
     const defaultPanel = renderPanel(fixture, { updateMode: "recap" });
     assert.ok(
-      !defaultPanel.includes("row-avatar") && defaultPanel.includes('class="row-layout"'),
-      "avatars are off by default",
+      defaultPanel.includes('class="row-avatar"') && defaultPanel.includes('class="row-layout"'),
+      "avatars are on by default",
     );
-    assert.ok(demo.includes('class="row-avatar"'), "the showcase demo opts into 32 px avatars");
+    assert.ok(demo.includes('class="row-avatar"'), "the showcase demo shows 32 px avatars");
     assert.ok(demo.includes('class="avatar-defs"'), "the page shares avatar symbols once");
     assert.ok(demo.includes('<use href="#avatar-rate-limit"/>'), "row avatars reference the workspace seed symbol");
     assert.ok(demo.indexOf('class="row-avatar"') < demo.indexOf('class="row-content"'), "the avatar sits left of the row content");

@@ -75,13 +75,13 @@ Pinned and Inbox have no heading and do not collapse. Running, Snoozed and Settl
 
 - Optional avatar beside each row title.
 - The same workspace keeps the same avatar across reloads and hosts.
-- Turn on **Show avatars** in the options menu; off by default.
+- Shown by default; turn off **Show avatars** in the options menu.
 
 ## Display modes and options
 
 - **Host dropdown**: appears with multiple hosts; filter to one host or show **All hosts**.
 - **Update details**: choose **Minimal**, **Show message** (default), or **Show recap**.
-- **Show avatars**: below a divider, off by default.
+- **Show avatars**: below a divider, on by default.
 - Your host, avatar, and snooze preset choices are saved on this device; the display mode is saved on the host.
 
 ## Update summaries

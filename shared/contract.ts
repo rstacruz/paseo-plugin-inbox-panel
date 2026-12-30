@@ -96,8 +96,8 @@ export const prefsSchema = z.object({
   /** Defaulted so a fresh device reads as ready prefs and can persist its first selection. */
   hostId: z.string().nullable().default(null),
   updateMode: updateModeSchema.optional(),
-  /** Show the 32 px Mesh Foundry avatar beside each row title. Off by default. */
-  showAvatars: z.boolean().default(false),
+  /** Show the 32 px Mesh Foundry avatar beside each row title. On by default. */
+  showAvatars: z.boolean().default(true),
   /** Snooze menu presets in wake-time order */
   snoozePresets: z.array(snoozePresetRuleSchema).max(8).default([...DEFAULT_SNOOZE_PRESETS]),
 });

@@ -30,7 +30,7 @@ Then pick **Inbox Panel** under Settings → Sidebar view. Requires Paseo 0.16.2
 
 ### Agents sorted like email
 
-Agents that need you stay at the top; finished, failed, and approval-waiting agents land in the inbox. Optional avatars sit beside each row.
+Agents that need you stay at the top; finished, failed, and approval-waiting agents land in the inbox. Seeded avatars sit beside each row; turn them off in the options menu.
 
 ![Inbox, Pinned, Running, Snoozed and Settled sections](assets/screenshot-overview.png)
 

@@ -303,7 +303,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   const display = useSettings(displaySettings);
   const [hostId, setHostId] = useState<string | null>(null);
   const [updateMode, setUpdateMode] = useState<UpdateMode>("fallback");
-  const [showAvatars, setShowAvatars] = useState(false);
+  const [showAvatars, setShowAvatars] = useState(true);
   const snoozePresets: readonly SnoozePresetRule[] = prefs.status === "ready" ? prefs.values.snoozePresets : FALLBACK_PREFS.snoozePresets;
   const [popover, setPopover] = useState<"host" | "display" | null>(null);
   const pickedHost = useRef(false);
@@ -1825,7 +1825,10 @@ function SnoozeChips({
           when={o.when}
           delay={i * 30}
           // Recompute at click time so a menu left open doesn't drift.
-          onPress={() => onPick(resolveSnoozePresets(Date.now(), rules).find((p) => p.id === o.id)?.until ?? o.until)}
+          onPress={() => {
+            const fresh = resolveSnoozePresets(Date.now(), rules).find((p) => p.id === o.id);
+            if (fresh) onPick(fresh.until);
+          }}
         />
       ))}
       {custom ? (
