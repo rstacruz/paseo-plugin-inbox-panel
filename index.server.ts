@@ -1,9 +1,17 @@
 // Inbox Panel server: listens in the daemon for turn finished / waiting for approval / started running, keeps inbox state and pushes it to every client.
 // Inbox state lives in the plugin's own file; pin/unpin mirror Paseo's workspace pin and the "purge" action archives workspaces in Paseo.
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { actionRpc, stateSubscription, type InboxOp, type InboxUpdate } from "./shared/contract";
+import { actionRpc, displaySettings, stateSubscription, type InboxOp, type InboxUpdate } from "./shared/contract";
 import { applyOp, onAttention, onSnoozeTick, onTurnStart } from "./shared/inbox";
-import { clearPendingUpdate, clipText, extractLastAssistantMessage, firstParagraph, resolveCompletedTurn } from "./shared/update";
+import {
+  clearPendingUpdate,
+  clipText,
+  extractLastAssistantMessage,
+  firstParagraph,
+  resolveCompletedTurn,
+  shouldSummarize,
+  updateModeFromSettings,
+} from "./shared/update";
 import { InboxStore } from "./server/store";
 import { SummaryCoordinator } from "./server/summarize";
 
@@ -29,6 +37,7 @@ function pinnedFor(op: InboxOp): boolean | null {
 export default function contribute(server: PluginServerContext) {
   const store = new InboxStore();
   const summaries = new SummaryCoordinator();
+  const display = server.registerSettings(displaySettings);
   const latestTurn = new Map<string, string>();
   const cleanups: Array<() => void> = [];
 
@@ -86,13 +95,25 @@ export default function contribute(server: PluginServerContext) {
         return;
       }
       const message = decision.text;
+      const fallback = firstParagraph(message);
+      const mode = updateModeFromSettings(await display.read());
+      if (!shouldSummarize(mode)) {
+        const update: InboxUpdate = {
+          turnId: turnId!,
+          status: "fallback",
+          nextSteps: [],
+          generatedAt: now,
+        };
+        if (fallback) update.fallback = fallback;
+        store.update([id], (e) => ({ ...onAttention(e, "finished", now), update }));
+        return;
+      }
       const pending: InboxUpdate = {
         turnId: turnId!,
         status: "pending",
         nextSteps: [],
         generatedAt: now,
       };
-      const fallback = firstParagraph(message);
       if (fallback) pending.fallback = fallback;
       store.update([id], (e) => ({ ...onAttention(e, "finished", now), update: pending }));
       summaries.enqueue({

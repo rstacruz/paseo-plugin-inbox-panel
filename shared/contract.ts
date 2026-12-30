@@ -60,7 +60,14 @@ export const updateModeSchema = z
   .transform((mode) => (mode === "recap-next" ? "recap" : mode));
 export type UpdateMode = z.infer<typeof updateModeSchema>;
 
-/** Per-device sidebar preferences, like the default sidebar's Display sheet. `hostId` null means all hosts; omitted `updateMode` means the default message view. Device scope is client-owned: registered by the sidebar's useSettings(), not on the server. */
+/** Host-scoped display settings: the server reads `updateMode` to gate AI recaps. Omitted means the default message view. */
+export const displaySchema = z.object({
+  updateMode: updateModeSchema.optional(),
+});
+export type Display = z.infer<typeof displaySchema>;
+export const displaySettings = defineSettings({ id: "display", scope: "host", version: 1, schema: displaySchema });
+
+/** Per-device sidebar preferences, like the default sidebar's Display sheet. `hostId` null means all hosts. Device scope is client-owned: registered by the sidebar's useSettings(), not on the server. Legacy `updateMode` stays readable for one-time migration into `displaySettings`. */
 export const prefsSchema = z.object({
   /** Defaulted so a fresh device reads as ready prefs and can persist its first selection. */
   hostId: z.string().nullable().default(null),

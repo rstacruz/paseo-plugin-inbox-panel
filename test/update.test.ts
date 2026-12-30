@@ -1,6 +1,6 @@
 // Run: npm test
 import assert from "node:assert/strict";
-import { prefsSchema, type InboxUpdate } from "../shared/contract";
+import { displaySchema, displaySettings, prefsSchema, prefsSettings, type InboxUpdate } from "../shared/contract";
 import {
   FALLBACK_MAX_CHARS,
   NEXT_STEPS_MAX,
@@ -20,6 +20,8 @@ import {
   resolveUpdateDisplay,
   showsRunningPanel,
   showsUpdatePanel,
+  shouldSummarize,
+  updateModeFromSettings,
   updateModeOf,
 } from "../shared/update";
 import { onTurnStart } from "../shared/inbox";
@@ -247,12 +249,17 @@ import {
   assert.equal(showsRunningPanel("inbox", "fallback"), false);
 }
 
-// 6. Prefs default to the message view with avatars off, and keep existing saved prefs valid.
+// 6. Display mode is host-scoped so the server can gate recaps; device prefs keep avatars and legacy updateMode for migration.
 {
+  assert.equal(displaySettings.id, "display");
+  assert.equal(displaySettings.scope, "host");
+  assert.equal(prefsSettings.id, "preferences");
+  assert.equal(prefsSettings.scope, "device");
+
   const empty = prefsSchema.parse({});
   assert.equal(empty.hostId, null);
   assert.equal(empty.showAvatars, false);
-  assert.equal(updateModeOf(empty), "fallback");
+  assert.equal(empty.updateMode, undefined);
   const parsed = prefsSchema.parse({ hostId: null });
   assert.equal(parsed.updateMode, undefined);
   assert.equal(parsed.showAvatars, false);
@@ -260,9 +267,27 @@ import {
   assert.equal(prefsSchema.parse({ hostId: null, showAvatars: true }).showAvatars, true);
   assert.equal(updateModeOf({ updateMode: "none" }), "none");
   assert.equal(prefsSchema.parse({ hostId: null, updateMode: "recap-next" }).updateMode, "recap");
-  assert.equal(prefsSchema.parse({ hostId: "local", updateMode: "fallback" }).updateMode, "fallback");
   assert.equal(prefsSchema.parse({ hostId: "local", updateMode: "recap" }).updateMode, "recap");
   assert.equal(prefsSchema.safeParse({ hostId: null, updateMode: "bogus" }).success, false);
+
+  const emptyDisplay = displaySchema.parse({});
+  assert.equal(emptyDisplay.updateMode, undefined);
+  assert.equal(updateModeOf(emptyDisplay), "fallback");
+  assert.equal(displaySchema.parse({ updateMode: "recap-next" }).updateMode, "recap");
+  assert.equal(displaySchema.parse({ updateMode: "none" }).updateMode, "none");
+  assert.equal(displaySchema.safeParse({ updateMode: "bogus" }).success, false);
+
+  assert.equal(updateModeFromSettings(undefined), "fallback");
+  assert.equal(updateModeFromSettings({ status: "loading" }), "fallback");
+  assert.equal(updateModeFromSettings({ status: "error" }), "fallback");
+  assert.equal(updateModeFromSettings({ status: "invalid" }), "fallback");
+  assert.equal(updateModeFromSettings({ status: "ready", values: {} }), "fallback");
+  assert.equal(updateModeFromSettings({ status: "ready", values: { updateMode: "fallback" } }), "fallback");
+  assert.equal(updateModeFromSettings({ status: "ready", values: { updateMode: "none" } }), "none");
+  assert.equal(updateModeFromSettings({ status: "ready", values: { updateMode: "recap" } }), "recap");
+  assert.equal(shouldSummarize("recap"), true);
+  assert.equal(shouldSummarize("fallback"), false);
+  assert.equal(shouldSummarize("none"), false);
 }
 
 // 7. Small-model candidate resolution: manual order, legacy nested shape, automatic defaults and filtering.
