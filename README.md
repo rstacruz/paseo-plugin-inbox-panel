@@ -12,6 +12,14 @@ See [OVERVIEW.md](OVERVIEW.md) for full behavior.
 
 ## Install
 
+From the [Paseo plugins registry](https://paseo.sh/plugins):
+
+```bash
+paseo plugin add rstacruz/inbox-panel
+```
+
+Or install directly from Git:
+
 ```bash
 paseo plugin add git:rstacruz/paseo-plugin-inbox-panel
 ```
