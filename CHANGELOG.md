@@ -1,0 +1,38 @@
+# Changelog
+
+## 0.3.0 — 2026-12-30
+
+First npm release as `@rstacruz/paseo-inbox-panel`, built on the 0.2.0
+public registry snapshot.
+
+### Added
+
+- **Avatars**: optional Mesh Foundry avatars with seeded Lucide icons, plus status badges for
+  running, snoozed, settled and pinned rows; dimmed when running, snoozed or settled.
+- **Update summaries**: per-turn recaps with **Minimal**, **Show message** and **Show recap**
+  modes; next-step lines; cached AI recaps using a small model when available.
+- **Multi-host inbox**: filter by host or show **All hosts**, with host and project icons on rows.
+- **Snooze**: wake time shown directly (Today / Tomorrow / weekday HH:MM), earliest first;
+  presets and custom durations; wakes early on failure or approval.
+- **Settle and archive**: rename archived/done to **Settled**; settle waits for a running turn;
+  archive running agents when the turn ends; archive everything from the Settled drawer.
+- **Row menu**: grouped triage, organisation and copy actions; rename inline; right-click support.
+- **Commands**: ⌘K commands and `/snooze` and `/settle` slash commands.
+- **Read tracking**: open agent marks read after 5 seconds; mark as unread from the menu.
+- **Docs and assets**: icon, screenshots, demo renderer and expanded OVERVIEW.
+
+### Changed
+
+- Compact two-line rows showing title/status above project and PR.
+- Pinned and Inbox lists no longer have headings or collapse controls; Running starts open,
+  Snoozed and Settled start closed.
+- Update display mode is now host-scoped; AI recaps only run in **Show recap** mode, with the
+  clipped message kept as fallback.
+- Refined spacing, touch targets, row spacing and text colours.
+- MIT licence added.
+
+### Fixed
+
+- Pinning and unpinning Paseo-pinned workspaces.
+- PR lookups on offline hosts.
+- Floating row menu positioning and inline menu alignment.
