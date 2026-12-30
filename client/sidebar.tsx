@@ -9,7 +9,7 @@ import { openExternalUrl, useAgents, useHosts, usePaseo, useRpc, useSettings, us
 import type { PluginTheme } from "@getpaseo/plugin";
 import { MeshAvatar } from "./avatar";
 import { actionRpc, displaySettings, prefsSettings, stateSubscription, type Display, type InboxOp, type InboxStateMap, type Prefs, type UpdateMode } from "../shared/contract";
-import { lastUserPrompt, resolveUpdateDisplay, showsRunningPanel, showsUpdatePanel, updateModeOf, type UpdateDisplay } from "../shared/update";
+import { lastUserPrompt, resolveUpdateDisplay, showsRunningPanel, showsUpdatePanel, type UpdateDisplay } from "../shared/update";
 import {
   SECTION_ORDER,
   type Section,
