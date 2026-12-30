@@ -212,16 +212,16 @@ it("resolves update display for each mode, pending and error states", () => {
   assert.equal(showsRunningPanel("inbox", "fallback"), false);
 });
 
-it("defaults display settings to the message view with avatars off", () => {
+it("defaults display settings to the message view with avatars on", () => {
   assert.equal(displaySettings.scope, "host");
   assert.equal(prefsSettings.scope, "device");
 
   const empty = prefsSchema.parse({});
   assert.equal(empty.hostId, null);
-  assert.equal(empty.showAvatars, false);
+  assert.equal(empty.showAvatars, true);
   assert.equal(empty.updateMode, undefined);
   assert.equal(updateModeOf(empty), "fallback");
-  assert.equal(prefsSchema.parse({ hostId: null, showAvatars: true }).showAvatars, true);
+  assert.equal(prefsSchema.parse({ hostId: null, showAvatars: false }).showAvatars, false);
   assert.equal(updateModeOf({ updateMode: "none" }), "none");
   assert.equal(prefsSchema.parse({ hostId: null, updateMode: "recap-next" }).updateMode, "recap");
   assert.equal(prefsSchema.parse({ hostId: "local", updateMode: "recap" }).updateMode, "recap");

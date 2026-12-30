@@ -8,6 +8,7 @@
 
 ### Changed
 
+- **Show avatars**: on by default; turn off **Show avatars** in the options menu.
 - Snoozed rows that are unread now show a green clock badge instead of grey.
 
 ### Fixed
