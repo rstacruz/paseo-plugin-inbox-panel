@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import type { PluginSurfaceProps, SettingsState } from "@getpaseo/plugin/client";
@@ -271,16 +271,25 @@ function RuleEditor({
   const hint = error ?? preview.text;
   const hintColor = error ? c.statusDanger : preview.warning ? c.statusWarning : c.foregroundMuted;
 
-  const emit = (nextDraft: RuleDraft) => {
+  const applyDraft = (nextDraft: RuleDraft) => {
     setDraft(nextDraft);
     const next = draftToRule(nextDraft);
-    if (next) onChange(next);
+    if (next && !sameRule(next, rule)) onChange(next);
+  };
+
+  const commitDraft = (nextDraft: RuleDraft) => {
+    const next = draftToRule(nextDraft);
+    if (!next) {
+      setDraft(ruleToDraft(rule));
+      return;
+    }
+    if (!sameRule(next, rule)) onChange(next);
   };
 
   const changeKind = (kind: SnoozePresetRule["kind"]) => {
     if (kind === draft.kind) return;
-    if (kind === "after") emit({ kind: "after", amount: "1", unit: "hours" });
-    else emit({ kind: "at", day: "tomorrow", time: "09:00" });
+    if (kind === "after") applyDraft({ kind: "after", amount: "1", unit: "hours" });
+    else applyDraft({ kind: "at", day: "tomorrow", time: "09:00" });
   };
 
   let inputs: React.ReactNode;
@@ -290,10 +299,8 @@ function RuleEditor({
       <>
         <TextInput
           value={amount}
-          onChangeText={(text) => emit({ kind: "after", amount: text.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"), unit })}
-          onBlur={() => {
-            if (!draftToRule({ kind: "after", amount, unit })) setDraft(ruleToDraft(rule));
-          }}
+          onChangeText={(text) => setDraft({ kind: "after", amount: text.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"), unit })}
+          onBlur={() => commitDraft({ kind: "after", amount, unit })}
           accessibilityLabel={`Preset ${index + 1} amount`}
           keyboardType="decimal-pad"
           style={{
@@ -312,7 +319,7 @@ function RuleEditor({
           label={`Preset ${index + 1} unit`}
           value={unit}
           options={UNIT_OPTIONS}
-          onChange={(nextUnit) => emit({ kind: "after", amount: convertUnit(amount, unit, nextUnit), unit: nextUnit })}
+          onChange={(nextUnit) => applyDraft({ kind: "after", amount: convertUnit(amount, unit, nextUnit), unit: nextUnit })}
           theme={theme}
         />
       </>
@@ -325,19 +332,21 @@ function RuleEditor({
           label={`Preset ${index + 1} day`}
           value={day}
           options={DAY_OPTIONS}
-          onChange={(nextDay) => emit({ ...draft, day: nextDay })}
+          onChange={(nextDay) => applyDraft({ ...draft, day: nextDay })}
           theme={theme}
         />
         <TextInput
           value={time}
-          onChangeText={(text) => emit({ ...draft, time: text.replace(/[^\d:]/g, "").slice(0, 5) })}
+          onChangeText={(text) => setDraft({ ...draft, time: text.replace(/[^\d:]/g, "").slice(0, 5) })}
           onBlur={() => {
             const normalized = normalizeTime(time);
             if (!normalized) {
               setDraft(ruleToDraft(rule));
               return;
             }
-            if (normalized !== time) emit({ ...draft, time: normalized });
+            const nextDraft = { ...draft, time: normalized };
+            setDraft(nextDraft);
+            commitDraft(nextDraft);
           }}
           accessibilityLabel={`Preset ${index + 1} time`}
           placeholder="09:00"
@@ -451,15 +460,70 @@ function MenuPreview({
 
 function ReadySettings({ prefs, theme, compact }: { prefs: ReadyPrefs; theme: PluginTheme; compact: boolean }) {
   const now = useNow(30_000);
-  const [localRules, setLocalRules] = useState<SnoozePresetRule[]>(() => prefs.values.snoozePresets);
+  const [localRules, setLocalRules] = useState<SnoozePresetRule[]>(() => [...prefs.values.snoozePresets]);
+  const localRulesRef = useRef(localRules);
+  localRulesRef.current = localRules;
+  const latestPrefsRef = useRef(prefs);
+  latestPrefsRef.current = prefs;
+  const savingRef = useRef(false);
+  const pendingRulesRef = useRef<SnoozePresetRule[] | null>(null);
+  const revisionWaitersRef = useRef<Array<() => void>>([]);
+
   useEffect(() => {
-    setLocalRules(prefs.values.snoozePresets);
+    const waiters = revisionWaitersRef.current;
+    revisionWaitersRef.current = [];
+    for (const resolve of waiters) resolve();
+  }, [prefs.revision]);
+
+  useEffect(() => {
+    const serverRules = prefs.values.snoozePresets;
+    if (savingRef.current || pendingRulesRef.current) return;
+    if (localRulesRef.current.length === serverRules.length && localRulesRef.current.every((rule, index) => sameRule(rule, serverRules[index]!))) return;
+    localRulesRef.current = serverRules;
+    setLocalRules(serverRules);
   }, [prefs.values.snoozePresets]);
+
+  const waitForRevision = (previous: string) => {
+    if (latestPrefsRef.current.revision !== previous) return Promise.resolve();
+    const { promise, resolve } = Promise.withResolvers<void>();
+    const done = () => {
+      clearTimeout(timer);
+      revisionWaitersRef.current = revisionWaitersRef.current.filter((wait) => wait !== done);
+      resolve();
+    };
+    const timer = setTimeout(done, 500);
+    revisionWaitersRef.current.push(done);
+    return promise;
+  };
+
+  const flushSaves = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    try {
+      while (pendingRulesRef.current) {
+        const rules = pendingRulesRef.current;
+        pendingRulesRef.current = null;
+        const current = latestPrefsRef.current;
+        if (current.status !== "ready") break;
+        const revision = current.revision;
+        const saved = await current.save({ ...current.values, snoozePresets: rules }, revision);
+        if (!saved) {
+          pendingRulesRef.current = null;
+          break;
+        }
+        await waitForRevision(revision);
+      }
+    } finally {
+      savingRef.current = false;
+    }
+  };
 
   const saveRules = (next: SnoozePresetRule[]) => {
     const trimmed = next.slice(0, MAX_PRESETS);
+    localRulesRef.current = trimmed;
     setLocalRules(trimmed);
-    void prefs.save({ ...prefs.values, snoozePresets: trimmed }, prefs.revision);
+    pendingRulesRef.current = trimmed;
+    void flushSaves();
   };
   const addPreset = () => {
     if (localRules.length >= MAX_PRESETS) return;
