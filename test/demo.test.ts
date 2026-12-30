@@ -184,6 +184,16 @@ describe("demo renderer", () => {
     );
     assert.ok(unreadSettled.includes('<span class="row-avatar" data-cue="unread"'), "a settled row marked unread shows the unread dot on its avatar");
     assert.ok(!unreadSettled.includes('class="status-dot"'), "the unread dot is not duplicated on a settled-unread row");
+    const unreadSnoozed = renderPanel(
+      { ...fixture, state: { ...fixture.state, "broken-links": applyOp(fixture.state["broken-links"] ?? {}, "unread", NOW) } },
+      { updateMode: "none", showAvatars: true, snoozed: { collapsed: false } },
+    );
+    assert.ok(unreadSnoozed.includes('data-cue="snoozed-unread"'), "a snoozed row marked unread shows the green clock badge");
+    assert.ok(unreadSnoozed.includes('class="row-avatar-check"'), "a snoozed unread row keeps the clock badge");
+    assert.ok(
+      renderer.includes('.row-avatar[data-cue="snoozed-unread"] .row-avatar-check { background: var(--green); }'),
+      "the snoozed-unread clock badge uses the unread green",
+    );
     const defaultPanel = renderPanel(fixture, { updateMode: "recap" });
     assert.ok(
       !defaultPanel.includes("row-avatar") && defaultPanel.includes('class="row-layout"'),

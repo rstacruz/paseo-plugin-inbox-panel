@@ -574,10 +574,12 @@ describe("inbox invariants", () => {
   ])("rowStatus and avatarCue follow the row's section and state", (workspace, entry, leftRunningAt, now) => {
     const section = sectionOf(workspace, entry, leftRunningAt, now);
     const status = rowStatus(workspace, entry, section, now);
-    assert.equal(
-      avatarCue(section, status),
-      status?.spin ? "running" : status?.dot ? "unread" : section === "settled" ? "settled" : section === "snoozed" ? "snoozed" : null,
-    );
+    const cue = avatarCue(section, status, isUnread(entry));
+    if (status?.spin) assert.equal(cue, "running");
+    else if (status?.dot) assert.equal(cue, "unread");
+    else if (section === "settled") assert.equal(cue, "settled");
+    else if (section === "snoozed") assert.equal(cue, isUnread(entry) ? "snoozed-unread" : "snoozed");
+    else assert.equal(cue, null);
     if (section === "snoozed") {
       assert.equal(status, null);
       return;

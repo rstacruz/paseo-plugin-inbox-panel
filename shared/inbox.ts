@@ -323,14 +323,14 @@ export interface RowStatus {
   extraTone?: StatusTone;
 }
 
-export type AvatarCue = "unread" | "running" | "settled" | "snoozed";
+export type AvatarCue = "unread" | "running" | "settled" | "snoozed" | "snoozed-unread";
 
 /** Avatar badge shown when avatars are on. Needs-you, failed and woke rows keep their row icon. */
-export function avatarCue(section: Section, status: RowStatus | null) {
+export function avatarCue(section: Section, status: RowStatus | null, unread = false) {
   if (status?.spin) return "running";
   if (status?.dot) return "unread";
   if (section === "settled") return "settled";
-  if (section === "snoozed") return "snoozed";
+  if (section === "snoozed") return unread ? "snoozed-unread" : "snoozed";
   return null;
 }
 

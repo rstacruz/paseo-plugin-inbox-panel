@@ -100,7 +100,18 @@ function PinBadge({ cutout, color }: { cutout: string; color: string }) {
   );
 }
 
-function NeutralBadge({ cutout, dark, icon }: { cutout: string; dark: boolean; icon: "Check" | "Clock" }) {
+function NeutralBadge({
+  cutout,
+  dark,
+  icon,
+  color,
+}: {
+  cutout: string;
+  dark: boolean;
+  icon: "Check" | "Clock";
+  /** Badge fill; neutral grey when omitted. */
+  color?: string;
+}) {
   return (
     <View
       style={[
@@ -125,7 +136,7 @@ function NeutralBadge({ cutout, dark, icon }: { cutout: string; dark: boolean; i
           borderRadius: 5.5,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: dark ? "#8b8b96" : "#52525b",
+          backgroundColor: color ?? (dark ? "#8b8b96" : "#52525b"),
         }}
       >
         <Icon name={icon} size={icon === "Clock" ? 7 : 9} color={dark ? "#111114" : "#ffffff"} />
@@ -155,12 +166,22 @@ export const MeshAvatar = memo(function MeshAvatar({
   pinned = false,
   pinColor = "#7aa2f7",
 }: MeshAvatarProps) {
+  const snoozed = cue === "snoozed" || cue === "snoozed-unread";
   let badge = null;
   if (cue === "unread") badge = <UnreadBadge cutout={cutout} color={unreadColor} />;
   else if (cue === "running") badge = <RunningBadge cutout={cutout} />;
   else if (cue === "settled") badge = <NeutralBadge cutout={cutout} dark={dark} icon="Check" />;
-  else if (cue === "snoozed") badge = <NeutralBadge cutout={cutout} dark={dark} icon="Clock" />;
-  const receded = cue === "running" || cue === "settled" || cue === "snoozed";
+  else if (snoozed) {
+    badge = (
+      <NeutralBadge
+        cutout={cutout}
+        dark={dark}
+        icon="Clock"
+        color={cue === "snoozed-unread" ? unreadColor : undefined}
+      />
+    );
+  }
+  const receded = cue === "running" || cue === "settled" || snoozed;
   return (
     <View
       aria-hidden

@@ -4,6 +4,7 @@ import type { PluginWorkspaceSnapshot } from "@getpaseo/plugin";
 import { DEFAULT_SNOOZE_PRESETS, prefsSchema, snoozePresetRuleSchema, type SnoozePresetRule } from "../shared/contract";
 import {
   applyOp,
+  avatarCue,
   customSnoozeUntil,
   findSnoozePreset,
   onAttention,
@@ -188,6 +189,11 @@ describe("inbox logic", () => {
     assert.equal(prefsSchema.safeParse({ snoozePresets: [] }).success, true);
     assert.equal(prefsSchema.safeParse({ snoozePresets: Array.from({ length: 8 }, () => rule) }).success, true);
     assert.equal(prefsSchema.safeParse({ snoozePresets: Array.from({ length: 9 }, () => rule) }).success, false);
+  });
+
+  it("uses the green snoozed badge only for unread snoozed rows", () => {
+    assert.equal(avatarCue("snoozed", null, true), "snoozed-unread");
+    assert.equal(avatarCue("snoozed", null, false), "snoozed");
   });
 
   it("derives row status priorities, timer and marks", () => {

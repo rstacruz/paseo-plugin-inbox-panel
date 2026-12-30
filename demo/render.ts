@@ -23,6 +23,7 @@ import {
   activityTime,
   applyOp,
   avatarCue,
+  isUnread,
   onAttention,
   onSnoozeTick,
   pullRequestBadge,
@@ -548,7 +549,7 @@ function renderPinBadge() {
   return `<span class="row-avatar-pin" aria-hidden="true">${glyph}</span>`;
 }
 
-/** Badge on the avatar: a green dot for unread, a blue spinner for running, a neutral check for settled, or a neutral clock for snoozed. */
+/** Badge on the avatar: a green dot for unread, a blue spinner for running, a neutral check for settled, or a clock for snoozed (green when unread). */
 function renderAvatarCue(cue: AvatarCue) {
   if (cue === "unread") {
     return `<span class="row-avatar-badge" aria-hidden="true"><span class="row-avatar-dot"></span></span>`;
@@ -556,7 +557,7 @@ function renderAvatarCue(cue: AvatarCue) {
   if (cue === "running") {
     return `<span class="row-avatar-badge" aria-hidden="true"><svg class="row-avatar-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#38bdf8" stroke-opacity=".25" stroke-width="2.8"></circle><path d="M12 3A9 9 0 1 1 3 12" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"></path></svg></span>`;
   }
-  const glyph = cue === "snoozed" ? icon("Clock", 7, 3.2) : icon("Check", 9, 3.2);
+  const glyph = cue === "snoozed" || cue === "snoozed-unread" ? icon("Clock", 7, 3.2) : icon("Check", 9, 3.2);
   return `<span class="row-avatar-badge" aria-hidden="true"><span class="row-avatar-check">${glyph}</span></span>`;
 }
 
@@ -576,7 +577,7 @@ function renderRow(
   const faded = recedes(ws, entry, section);
   const title = ws.title?.trim() || ws.name || "Untitled";
   const badge = fx.badges[ws.id];
-  const cue = showAvatars ? avatarCue(section, status) : null;
+  const cue = showAvatars ? avatarCue(section, status, isUnread(entry)) : null;
   const movedToAvatar = cue === "unread" || cue === "running";
 
   let slot = "";
@@ -816,7 +817,7 @@ const PANEL_CSS = `
   .row-avatar { position: relative; flex: 0 0 auto; width: 32px; height: 32px; margin: 7px 12px 0 10px; }
   .row-avatar-art { display: block; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; }
   .row-avatar-art svg { display: block; width: 32px; height: 32px; }
-  .row-avatar[data-cue="running"] .row-avatar-art, .row-avatar[data-cue="settled"] .row-avatar-art, .row-avatar[data-cue="snoozed"] .row-avatar-art { opacity: .3; }
+  .row-avatar[data-cue="running"] .row-avatar-art, .row-avatar[data-cue="settled"] .row-avatar-art, .row-avatar[data-cue="snoozed"] .row-avatar-art, .row-avatar[data-cue="snoozed-unread"] .row-avatar-art { opacity: .3; }
   .row-avatar[data-cue="settled"] .row-avatar-art { filter: saturate(30%); }
   .row-avatar-badge {
     position: absolute; top: -3.5px; right: -3.5px; width: 15px; height: 15px; border-radius: 50%;
@@ -826,6 +827,7 @@ const PANEL_CSS = `
   .row-avatar-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
   .row-avatar-spin { display: block; width: 11px; height: 11px; animation: spin 1.1s linear infinite; }
   .row-avatar-check { width: 11px; height: 11px; border-radius: 50%; display: grid; place-items: center; background: #8b8b96; color: #111114; }
+  .row-avatar[data-cue="snoozed-unread"] .row-avatar-check { background: var(--green); }
   .row-avatar-pin {
     position: absolute; left: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%;
     display: grid; place-items: center; background: var(--panel); color: var(--accent);
