@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Configurable snooze presets**: edit up to eight After or At rules in Settings → Plugins → Inbox Panel, or from the Command Center.
 - **Snooze further**: snoozed rows can push their wake time out from the row menu.
 
 ### Changed
