@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, Text, TextInput, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import type { PluginSurfaceProps, SettingsState } from "@getpaseo/plugin/client";
 import { useSettings } from "@getpaseo/plugin/client";
@@ -111,38 +111,42 @@ function Dropdown<T extends string>({
   options,
   onChange,
   theme,
+  compact,
 }: {
   label: string;
   value: T;
   options: readonly DropdownOption<T>[];
   onChange: (value: T) => void;
   theme: PluginTheme;
+  compact: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const c = theme.colors;
   const selected = options.find((option): option is { label: string; value: T } => !("divider" in option) && option.value === value);
   return (
-    <View style={{ minWidth: 96 }}>
+    <View style={{ minWidth: compact ? 74 : 96 }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${selected?.label ?? value}`}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((value) => !value)}
         style={{
-          height: 32,
+          height: compact ? 30 : 32,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
-          gap: 6,
-          paddingHorizontal: 10,
-          borderRadius: 8,
+          gap: compact ? 3 : 6,
+          paddingHorizontal: compact ? 9 : 11,
+          borderRadius: 999,
           borderWidth: 1,
           borderColor: c.border,
           backgroundColor: c.surface1,
         }}
       >
-        <Text style={{ color: c.foreground, fontSize: 13 }}>{selected?.label ?? value}</Text>
-        <Icon name="ChevronDown" size={14} color={c.foregroundMuted} />
+        <Text numberOfLines={1} style={{ color: c.foreground, fontSize: compact ? 12 : 13, flexShrink: 1 }}>
+          {selected?.label ?? value}
+        </Text>
+        <Icon name="ChevronDown" size={compact ? 11 : 14} color={c.foregroundMuted} />
       </Pressable>
       {open ? (
         <View
@@ -168,12 +172,16 @@ function Dropdown<T extends string>({
                   setOpen(false);
                 }}
                 style={{
-                  paddingHorizontal: 10,
-                  paddingVertical: 7,
+                  minHeight: compact ? 34 : undefined,
+                  justifyContent: "center",
+                  marginHorizontal: 4,
+                  paddingHorizontal: compact ? 9 : 10,
+                  paddingVertical: compact ? 6 : 7,
+                  borderRadius: 999,
                   backgroundColor: option.value === value ? c.surface2 : "transparent",
                 }}
               >
-                <Text style={{ color: option.value === value ? c.foreground : c.foregroundMuted, fontSize: 13 }}>
+                <Text numberOfLines={1} style={{ color: option.value === value ? c.foreground : c.foregroundMuted, fontSize: compact ? 12 : 13 }}>
                   {option.label}
                 </Text>
               </Pressable>
@@ -189,10 +197,12 @@ function KindToggle({
   kind,
   onChange,
   theme,
+  compact,
 }: {
   kind: SnoozePresetRule["kind"];
   onChange: (kind: SnoozePresetRule["kind"]) => void;
   theme: PluginTheme;
+  compact: boolean;
 }) {
   const c = theme.colors;
   return (
@@ -200,8 +210,8 @@ function KindToggle({
       style={{
         flexDirection: "row",
         alignSelf: "flex-start",
-        height: 32,
-        borderRadius: 8,
+        height: compact ? 30 : 32,
+        borderRadius: 999,
         borderWidth: 1,
         borderColor: c.border,
         overflow: "hidden",
@@ -217,12 +227,15 @@ function KindToggle({
             accessibilityState={{ selected }}
             onPress={() => onChange(option)}
             style={{
-              paddingHorizontal: 12,
+              paddingHorizontal: compact ? 9 : 12,
               justifyContent: "center",
               backgroundColor: selected ? c.accent : "transparent",
             }}
           >
-            <Text style={{ color: selected ? c.accentForeground : c.foregroundMuted, fontSize: 13, fontWeight: selected ? "600" : "400" }}>
+            <Text
+              numberOfLines={1}
+              style={{ color: selected ? c.accentForeground : c.foregroundMuted, fontSize: compact ? 12 : 13, fontWeight: selected ? "600" : "400" }}
+            >
               {option === "after" ? "After" : "At"}
             </Text>
           </Pressable>
@@ -292,6 +305,20 @@ function RuleEditor({
     else applyDraft({ kind: "at", day: "tomorrow", time: "09:00" });
   };
 
+  const inputStyle = {
+    height: compact ? 30 : 32,
+    paddingHorizontal: compact ? 7 : 10,
+    paddingVertical: 0,
+    textAlignVertical: Platform.OS === "android" ? ("center" as const) : undefined,
+    includeFontPadding: false,
+    borderRadius: 8,
+    borderWidth: 1,
+    backgroundColor: c.surface1,
+    color: c.foreground,
+    fontSize: compact ? 12 : 13,
+  };
+  const controlGap = compact ? 5 : 8;
+
   let inputs: React.ReactNode;
   if (draft.kind === "after") {
     const { amount, unit } = draft;
@@ -303,17 +330,7 @@ function RuleEditor({
           onBlur={() => commitDraft({ kind: "after", amount, unit })}
           accessibilityLabel={`Preset ${index + 1} amount`}
           keyboardType="decimal-pad"
-          style={{
-            width: 84,
-            height: 32,
-            paddingHorizontal: 10,
-            borderRadius: 8,
-            borderWidth: 1,
-            borderColor: draftRule ? c.border : c.statusDanger,
-            backgroundColor: c.surface1,
-            color: c.foreground,
-            fontSize: 13,
-          }}
+          style={[inputStyle, { width: compact ? 54 : 84, borderColor: draftRule ? c.border : c.statusDanger }]}
         />
         <Dropdown
           label={`Preset ${index + 1} unit`}
@@ -321,6 +338,7 @@ function RuleEditor({
           options={UNIT_OPTIONS}
           onChange={(nextUnit) => applyDraft({ kind: "after", amount: convertUnit(amount, unit, nextUnit), unit: nextUnit })}
           theme={theme}
+          compact={compact}
         />
       </>
     );
@@ -334,6 +352,7 @@ function RuleEditor({
           options={DAY_OPTIONS}
           onChange={(nextDay) => applyDraft({ ...draft, day: nextDay })}
           theme={theme}
+          compact={compact}
         />
         <TextInput
           value={time}
@@ -351,17 +370,7 @@ function RuleEditor({
           accessibilityLabel={`Preset ${index + 1} time`}
           placeholder="09:00"
           placeholderTextColor={c.foregroundMuted}
-          style={{
-            width: 84,
-            height: 32,
-            paddingHorizontal: 10,
-            borderRadius: 8,
-            borderWidth: 1,
-            borderColor: draftRule ? c.border : c.statusDanger,
-            backgroundColor: c.surface1,
-            color: c.foreground,
-            fontSize: 13,
-          }}
+          style={[inputStyle, { width: compact ? 58 : 84, borderColor: draftRule ? c.border : c.statusDanger }]}
         />
       </>
     );
@@ -370,9 +379,9 @@ function RuleEditor({
   return (
     <View
       style={{
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-        gap: 8,
+        paddingHorizontal: compact ? 14 : 16,
+        paddingVertical: compact ? 9 : 12,
+        gap: compact ? 6 : 8,
         borderBottomWidth: divider ? 1 : 0,
         borderBottomColor: c.border,
       }}
@@ -392,15 +401,9 @@ function RuleEditor({
           <Icon name="X" size={16} color={c.foregroundMuted} />
         </Pressable>
       </View>
-      <View
-        style={{
-          flexDirection: compact ? "column" : "row",
-          alignItems: compact ? "stretch" : "flex-start",
-          gap: 8,
-        }}
-      >
-        <KindToggle kind={draft.kind} onChange={changeKind} theme={theme} />
-        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, flexWrap: "wrap" }}>{inputs}</View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: controlGap }}>
+        <KindToggle kind={draft.kind} onChange={changeKind} theme={theme} compact={compact} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: controlGap }}>{inputs}</View>
       </View>
     </View>
   );
@@ -539,7 +542,7 @@ function ReadySettings({ prefs, theme, compact }: { prefs: ReadyPrefs; theme: Pl
   const c = theme.colors;
 
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 20 }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: compact ? 12 : 16, gap: compact ? 14 : 20 }}>
       {prefs.saveError ? (
         <SettingsSection title="Save error">
           <SettingsCard>
@@ -555,16 +558,18 @@ function ReadySettings({ prefs, theme, compact }: { prefs: ReadyPrefs; theme: Pl
       ) : null}
       <SettingsSection
         title="Snooze presets"
-        info="Shown in each row's Snooze menu, earliest first. Changes save automatically to this device."
+        info="Shown in each row's Snooze menu. Changes save to this device."
         trailing={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Reset to defaults"
-            onPress={resetDefaults}
-            style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6 }}
-          >
-            <Text style={{ color: c.accent, fontSize: 13, fontWeight: "500" }}>Reset to defaults</Text>
-          </Pressable>
+          compact ? undefined : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Reset to defaults"
+              onPress={resetDefaults}
+              style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6 }}
+            >
+              <Text style={{ color: c.accent, fontSize: 13, fontWeight: "500" }}>Reset to defaults</Text>
+            </Pressable>
+          )
         }
       >
         <SettingsCard>
@@ -591,9 +596,19 @@ function ReadySettings({ prefs, theme, compact }: { prefs: ReadyPrefs; theme: Pl
             onPress={addPreset}
             disabled={localRules.length >= MAX_PRESETS}
           />
+          {compact ? (
+            <View style={{ borderTopWidth: 1, borderTopColor: c.border }}>
+              <SettingsAction
+                label="Reset presets"
+                hint="Restore the default rules"
+                actionLabel="Reset"
+                onPress={resetDefaults}
+              />
+            </View>
+          ) : null}
         </SettingsCard>
       </SettingsSection>
-      <SettingsSection title="Menu preview" info="Resolved at the current time, sorted earliest first and deduplicated by minute.">
+      <SettingsSection title="Menu preview" info="Resolved now, sorted earliest first.">
         <SettingsCard>
           <MenuPreview rules={localRules} now={now} theme={theme} />
         </SettingsCard>
