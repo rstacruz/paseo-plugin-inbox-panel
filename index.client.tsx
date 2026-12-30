@@ -5,10 +5,18 @@ import type {
   PluginWorkspaceCommandContext,
 } from "@getpaseo/plugin/client";
 import { InboxSidebar } from "./client/sidebar";
-import { actionRpc, type InboxOp } from "./shared/contract";
+import { InboxPanelSettings } from "./client/settings-screen";
+import { actionRpc, type InboxOp, type SnoozePresetRule } from "./shared/contract";
 import { findSnoozePreset, resolveSnoozePresets } from "./shared/inbox";
 
 type Ctx = PluginAgentCommandContext | PluginWorkspaceCommandContext;
+
+const QUICK_SNOOZE: readonly { id: string; label: string; rule: SnoozePresetRule }[] = [
+  { id: "after-60", label: "1 hour", rule: { kind: "after", minutes: 60 } },
+  { id: "after-180", label: "3 hours", rule: { kind: "after", minutes: 180 } },
+  { id: "at-tomorrow", label: "tomorrow 9:00", rule: { kind: "at", day: "tomorrow", time: "09:00" } },
+  { id: "at-monday", label: "next Monday 9:00", rule: { kind: "at", day: "monday", time: "09:00" } },
+];
 
 function run(ctx: Ctx, op: InboxOp, until?: number) {
   return ctx.rpc(actionRpc, { workspaceIds: [ctx.workspace.id], op, until }).then(() => undefined);
@@ -26,6 +34,26 @@ export default function contribute(client: PluginClientContext) {
     }),
   );
 
+  cleanups.push(
+    client.addSettingsScreen({
+      id: "inbox-panel",
+      title: "Inbox Panel",
+      icon: "Inbox",
+      Component: InboxPanelSettings,
+    }),
+  );
+
+  cleanups.push(
+    client.addCommandCenterItem({
+      id: "inbox-panel-settings",
+      title: "Inbox Panel: Snooze presets",
+      icon: "Settings",
+      keywords: ["inbox panel", "inbox", "snooze", "presets", "settings"],
+      context: "global",
+      onSelect: (ctx) => ctx.openSettings("inbox-panel"),
+    }),
+  );
+
   const commands: Array<{ id: string; title: string; icon: string; op: InboxOp; until?: (now: number) => number }> = [
     { id: "settle", title: "Inbox Panel: Settle", icon: "Check", op: "settle" },
     { id: "unread", title: "Inbox Panel: Mark unread", icon: "Mail", op: "unread" },
@@ -33,15 +61,12 @@ export default function contribute(client: PluginClientContext) {
     { id: "unsnooze", title: "Inbox Panel: Wake now", icon: "AlarmClockOff", op: "unsnooze" },
     { id: "pin", title: "Inbox Panel: Pin", icon: "Pin", op: "pin" },
     { id: "unpin", title: "Inbox Panel: Unpin", icon: "PinOff", op: "unpin" },
-    ...["after-60", "after-180", "at-tomorrow", "at-monday"].map((pid) => ({
-      id: `snooze-${pid}`,
-      title: `Inbox Panel: Snooze (${{ "after-60": "1 hour", "after-180": "3 hours", "at-tomorrow": "tomorrow 9:00", "at-monday": "next Monday 9:00" }[pid]})`,
+    ...QUICK_SNOOZE.map((quick) => ({
+      id: `snooze-${quick.id}`,
+      title: `Inbox Panel: Snooze (${quick.label})`,
       icon: "Clock",
       op: "snooze" as const,
-      until: (now: number) => {
-        const presets = resolveSnoozePresets(now);
-        return (presets.find((p) => p.id === pid) ?? presets[0]!).until;
-      },
+      until: (now: number) => resolveSnoozePresets(now, [quick.rule])[0]!.until,
     })),
   ];
 
@@ -66,11 +91,11 @@ export default function contribute(client: PluginClientContext) {
     client.addSlashCommand({
       name: "snooze",
       description: "Inbox Panel: snooze the current agent",
-      argumentHint: "1h | 3h | tomorrow | monday | 5h | 2d",
+      argumentHint: "30m | 1h | 3h | tomorrow | monday | 5h | 2d",
       context: "agent",
       onSubmit: (ctx) => {
         const now = Date.now();
-        const opt = findSnoozePreset(ctx.args, now) ?? resolveSnoozePresets(now)[0]!;
+        const opt = findSnoozePreset(ctx.args, now) ?? resolveSnoozePresets(now, [{ kind: "after", minutes: 60 }])[0]!;
         return run(ctx, "snooze", opt.until);
       },
     }),

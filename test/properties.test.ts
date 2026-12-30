@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { fc, test } from "@fast-check/vitest";
 import { describe } from "vitest";
 import { PLUGIN_SVG_ICON_MAX_BYTES, findSvgIconProblem, type PluginWorkspaceSnapshot } from "@getpaseo/plugin";
-import type { InboxEntry, InboxOp, InboxStateMap, InboxUpdate, UpdateMode } from "../shared/contract";
+import type { InboxEntry, InboxOp, InboxStateMap, InboxUpdate, SnoozePresetRule, UpdateMode } from "../shared/contract";
 import {
   AUTO_SETTLE_MS,
   SECTION_ORDER,
@@ -81,6 +81,20 @@ const isoTime = timestamp.map((t) => new Date(t).toISOString());
 const optionalTime = fc.option(timestamp, { nil: undefined });
 const optionalIso = fc.option(isoTime, { nil: null });
 const lowercaseWord = fc.stringMatching(/^[a-z]{1,8}$/);
+const arbSnoozeTime = fc
+  .tuple(fc.integer({ min: 0, max: 23 }), fc.integer({ min: 0, max: 59 }))
+  .map(([hour, minute]) => `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`);
+const arbSnoozeRule: fc.Arbitrary<SnoozePresetRule> = fc.oneof(
+  fc.record({
+    kind: fc.constant("after" as const),
+    minutes: fc.integer({ min: 1, max: 60 * 24 * 30 }),
+  }),
+  fc.record({
+    kind: fc.constant("at" as const),
+    day: fc.constantFrom("today", "tomorrow", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"),
+    time: arbSnoozeTime,
+  }),
+);
 const safeWords = (minLength: number, maxLength: number) =>
   fc.array(lowercaseWord, { minLength, maxLength }).map((words) => words.join(" "));
 
@@ -513,12 +527,13 @@ describe("inbox invariants", () => {
     },
   );
 
-  test.prop<[number]>([timestamp])(
-    "snooze presets are sorted, unique and in the future",
-    (now) => {
-      const presets = resolveSnoozePresets(now);
-      assert.ok(presets.length > 0);
+  test.prop<[number, SnoozePresetRule[]]>([timestamp, fc.array(arbSnoozeRule, { maxLength: 8 })])(
+    "snooze presets are sorted, unique and in the future for arbitrary rules",
+    (now, rules) => {
+      const presets = resolveSnoozePresets(now, rules);
+      assert.ok(presets.length <= rules.length);
       const minutes = new Set<number>();
+      const ids = new Set<string>();
       for (let i = 0; i < presets.length; i++) {
         const preset = presets[i]!;
         assert.ok(preset.until > now);
@@ -526,7 +541,11 @@ describe("inbox invariants", () => {
         const minute = Math.floor(preset.until / 60_000);
         assert.ok(!minutes.has(minute));
         minutes.add(minute);
+        assert.ok(!ids.has(preset.id));
+        ids.add(preset.id);
+        assert.ok(preset.label.length > 0 && preset.when.length > 0);
       }
+      if (rules.length === 0) assert.equal(presets.length, 0);
     },
   );
 
@@ -539,13 +558,18 @@ describe("inbox invariants", () => {
     assert.equal(customSnoozeUntil(amount, unit, now), expected);
   });
 
-  test.prop<[number]>([timestamp])("snooze shortcuts resolve to the expected presets", (now) => {
-    assert.equal(findSnoozePreset("1h", now)?.id, "after-60");
-    assert.equal(findSnoozePreset("3h", now)?.id, "after-180");
-    assert.equal(findSnoozePreset("tomorrow", now)?.id, "at-tomorrow");
-    assert.equal(findSnoozePreset("5h", now)?.until, now + 5 * 3_600_000);
-    assert.equal(findSnoozePreset("2d", now)?.until, now + 2 * 86_400_000);
-  });
+  test.prop<[number, SnoozePresetRule[]]>([timestamp, fc.array(arbSnoozeRule, { maxLength: 8 })])(
+    "snooze shortcuts resolve to the expected presets regardless of configured rules",
+    (now, rules) => {
+      assert.equal(findSnoozePreset("1h", now, rules)?.id, "after-60");
+      assert.equal(findSnoozePreset("3h", now, rules)?.id, "after-180");
+      assert.equal(findSnoozePreset("tomorrow", now, rules)?.id, "at-tomorrow-0900");
+      assert.equal(findSnoozePreset("monday", now, rules)?.id, "at-monday-0900");
+      assert.equal(findSnoozePreset("30m", now, rules)?.until, now + 30 * 60_000);
+      assert.equal(findSnoozePreset("5h", now, rules)?.until, now + 5 * 3_600_000);
+      assert.equal(findSnoozePreset("2d", now, rules)?.until, now + 2 * 86_400_000);
+    },
+  );
 
   test.prop<[PluginWorkspaceSnapshot, InboxEntry | undefined, number | undefined, number]>([
     arbWorkspace,

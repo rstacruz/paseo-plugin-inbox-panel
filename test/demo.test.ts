@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, it } from "vitest";
-import { fixture, NOW, orderedSections, renderCataloguePage, renderDemoPage, renderPanel } from "../demo/render";
+import { CONFIGURED_SNOOZE_PRESETS, fixture, NOW, orderedSections, renderCataloguePage, renderDemoPage, renderPanel } from "../demo/render";
 import { applyOp } from "../shared/inbox";
 
 describe("demo renderer", () => {
@@ -125,6 +125,31 @@ describe("demo renderer", () => {
       "running rows use the inline subtitle with the shared footer",
     );
     assert.ok(!demo.includes("row-divider"), "rows have no horizontal rules");
+  });
+
+  it("renders default and configured snooze menu presets", () => {
+    const localNoon = new Date(2026, 11, 23, 12, 0).getTime();
+    const menuSpec = {
+      updateMode: "none" as const,
+      pinned: { shown: [], total: 0 },
+      working: { shown: [], total: 0 },
+      snoozed: { total: 0 },
+      settled: { total: 0 },
+      inbox: { shown: ["orders-migration"], total: 1, flags: { "orders-migration": { snoozeOpen: true } } },
+    };
+    const defaultMenu = renderPanel(fixture, menuSpec, localNoon);
+    for (const label of ["In 1 hour", "In 3 hours", "Tomorrow", "Next Monday", "Custom"]) {
+      assert.ok(defaultMenu.includes(`aria-label="Snooze: ${label}"`), `default menu includes ${label}`);
+    }
+    assert.ok(defaultMenu.includes('<span class="when">13:00</span>'), "default menu shows the wake time");
+    const configuredMenu = renderPanel(fixture, { ...menuSpec, snoozePresets: CONFIGURED_SNOOZE_PRESETS }, localNoon);
+    for (const label of ["In 30 minutes", "In 2 hours", "Tomorrow", "Next Monday", "Custom"]) {
+      assert.ok(configuredMenu.includes(`aria-label="Snooze: ${label}"`), `configured menu includes ${label}`);
+    }
+    assert.ok(configuredMenu.includes('<span class="when">12:30</span>'), "configured menu shows the wake time");
+    assert.ok(!configuredMenu.includes('aria-label="Snooze: In 1 hour"'), "configured menu replaces defaults");
+    assert.ok(catalogue.includes('id="presets"'), "catalogue includes the configured presets frame");
+    assert.ok(catalogue.includes('aria-label="Snooze: In 30 minutes"'), "catalogue renders configured preset labels");
   });
 
   it("renders panel modes, avatar cues and catalogue frames", () => {

@@ -24,7 +24,7 @@ Or install directly from Git:
 paseo plugin add git:rstacruz/paseo-plugin-inbox-panel
 ```
 
-Then pick **Inbox Panel** under Settings → Sidebar view. Requires Paseo 0.16.2+. No build step: the plugin uses only libraries Paseo provides.
+Then pick **Inbox Panel** under Settings → Sidebar view. Requires Paseo 0.16.2+. No build step: the plugin uses only libraries Paseo provides. Snooze presets are saved on this device and edited under Settings → Plugins → Inbox Panel.
 
 ## Highlights
 
@@ -42,7 +42,7 @@ Each finished turn carries a one-line summary under its title, in **Show message
 
 ### Snooze it, wake to it later
 
-Defer a row by an hour, three hours, tomorrow morning, next Monday, or a custom interval. Snoozed rows show their wake time and return to the inbox or Pinned.
+Defer a row with configurable presets (defaults: 1 hour, 3 hours, tomorrow 9:00, next Monday 9:00) or a custom interval. Presets are rules — minutes, or a day and time — up to eight per device. Edit them under **Settings → Plugins → Inbox Panel**, or from the Command Center with **Inbox Panel: Snooze presets**. Snoozed rows show their wake time and return to the inbox or Pinned.
 
 ![Snooze presets under a row](assets/screenshot-snooze.png)
 

@@ -67,6 +67,31 @@ export const displaySchema = z.object({
 export type Display = z.infer<typeof displaySchema>;
 export const displaySettings = defineSettings({ id: "display", scope: "host", version: 1, schema: displaySchema });
 
+const snoozeDaySchema = z.enum(["today", "tomorrow", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]);
+
+export const snoozePresetRuleSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("after"),
+    /** Relative delay, canonical in minutes. Range: 1 minute .. 30 days. */
+    minutes: z.number().int().min(1).max(60 * 24 * 30),
+  }),
+  z.object({
+    kind: z.literal("at"),
+    day: snoozeDaySchema,
+    /** Local clock time, HH:MM (24-hour). */
+    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  }),
+]);
+export type SnoozePresetRule = z.infer<typeof snoozePresetRuleSchema>;
+
+/** Default snooze rules: 1 hour, 3 hours, tomorrow 9:00, next Monday 9:00. */
+export const DEFAULT_SNOOZE_PRESETS: readonly SnoozePresetRule[] = [
+  { kind: "after", minutes: 60 },
+  { kind: "after", minutes: 180 },
+  { kind: "at", day: "tomorrow", time: "09:00" },
+  { kind: "at", day: "monday", time: "09:00" },
+];
+
 /** Per-device sidebar preferences. `hostId` null means all hosts. */
 export const prefsSchema = z.object({
   /** Defaulted so a fresh device reads as ready prefs and can persist its first selection. */
@@ -74,6 +99,8 @@ export const prefsSchema = z.object({
   updateMode: updateModeSchema.optional(),
   /** Show the 32 px Mesh Foundry avatar beside each row title. Off by default. */
   showAvatars: z.boolean().default(false),
+  /** Snooze menu presets, in resolved wake-time order when shown. */
+  snoozePresets: z.array(snoozePresetRuleSchema).max(8).default([...DEFAULT_SNOOZE_PRESETS]),
 });
 export type Prefs = z.infer<typeof prefsSchema>;
 export const prefsSettings = defineSettings({ id: "preferences", scope: "device", version: 1, schema: prefsSchema });

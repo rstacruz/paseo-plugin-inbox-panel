@@ -27,7 +27,9 @@ A [Paseo](https://paseo.sh) plugin that turns the sidebar into an email-style in
 
 ### Snooze it, wake to it later
 
-- Defer a row by an hour, three hours, tomorrow morning, next Monday, or a custom interval.
+- Defer a row with configurable presets (defaults: 1 hour, 3 hours, tomorrow 9:00, next Monday 9:00) or a custom interval.
+- Presets are rules: a relative number of minutes, or a day (today, tomorrow, or a weekday) and time. Up to eight, sorted earliest first and deduplicated by minute; a **Today** time already passed is hidden for the day.
+- Change presets under **Settings → Plugins → Inbox Panel**, or open them from the Command Center with **Inbox Panel: Snooze presets**. Presets are saved per device.
 - Snoozed rows show their wake time and return to the inbox or Pinned.
 
 ![Snooze presets under a row](assets/screenshot-snooze.png)
@@ -80,7 +82,7 @@ Pinned and Inbox have no heading and do not collapse. Running, Snoozed and Settl
 - **Host dropdown**: appears with multiple hosts; filter to one host or show **All hosts**.
 - **Update details**: choose **Minimal**, **Show message** (default), or **Show recap**.
 - **Show avatars**: below a divider, off by default.
-- Your host and avatar choices are saved on this device; the display mode is saved on the host.
+- Your host, avatar, and snooze preset choices are saved on this device; the display mode is saved on the host.
 
 ## Update summaries
 
@@ -99,14 +101,14 @@ Finished and failed turns keep a short summary on Inbox, Pinned, Snoozed and Set
   - Organisation: Rename, Mark as read/unread, Pin/Unpin.
   - Links and copies: Open pull request, Copy path, Copy branch name.
 - **Rename**: inline field prefilled with the current title. Enter or ✓ saves, X cancels, empty restores Paseo's default name. Changes the workspace title in Paseo.
-- **Snooze**: presets for 1 hour, 3 hours, tomorrow 9:00 and next Monday 9:00, each with its wake time, plus a custom number of hours or days.
+- **Snooze**: your configured presets (defaults: 1 hour, 3 hours, tomorrow 9:00 and next Monday 9:00), each with its wake time, plus a custom number of hours or days. Edit them under **Settings → Plugins → Inbox Panel** or Command Center **Inbox Panel: Snooze presets**.
 - **Settled drawer**: shows 10 rows at first; the bottom arrow loads 25 more. The bin archives everything in the drawer in Paseo (two clicks to confirm).
-- **Commands**: ⌘K has "Inbox Panel: …" commands for the current agent (Settle, pin, unpin).
-- **Slash commands**: `/snooze 1h|3h|tomorrow|monday|5h|2d` and `/settle`.
+- **Commands**: ⌘K has "Inbox Panel: …" commands for the current agent (Settle, pin, unpin), plus **Inbox Panel: Snooze presets** to open the preset editor.
+- **Slash commands**: `/snooze 30m|1h|3h|tomorrow|monday|5h|2d` and `/settle`.
 
 ## Notes and limits
 
-- Enable under Settings → Sidebar view → Inbox Panel.
+- Enable under Settings → Sidebar view → Inbox Panel. Edit snooze presets under Settings → Plugins → Inbox Panel.
 - Covers top-level agents only; subagents and background helpers are excluded.
 - Events are recorded while no client is open, and state syncs across connected clients.
 - Paseo does not distinguish a question from an approval request, so both wake a snoozed agent early.
