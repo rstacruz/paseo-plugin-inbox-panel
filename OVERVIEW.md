@@ -80,7 +80,7 @@ Pinned and Inbox have no heading and do not collapse. Running, Snoozed and Settl
 - **Host dropdown**: appears with multiple hosts; filter to one host or show **All hosts**.
 - **Update details**: choose **Minimal**, **Show message** (default), or **Show recap**.
 - **Show avatars**: below a divider, off by default.
-- Your host, display mode and avatar choices are saved on this device.
+- Your host and avatar choices are saved on this device; the display mode is saved on the host.
 
 ## Update summaries
 
@@ -90,7 +90,7 @@ Finished and failed turns keep a short summary on Inbox, Pinned, Snoozed and Set
 - **Message**: the first paragraph of the last assistant message, clipped to about 100 characters. Headings, tables, code, markdown and emojis are skipped. Kept so **Show message** still works after the recap arrives.
 - **Next steps**: up to two steps on one line, plus a count of any extra steps. Hidden in **Show message**, pending and error states.
 - **Modes**: **Minimal** hides the summary; **Show message** shows the clipped message; **Show recap** shows the recap when available (else the clipped message) plus next steps.
-- **AI recap**: uses a small model when one is available; otherwise it keeps the clipped message. Recaps run in the background, are cached by turn, and ignore stale results. Only the last assistant message (clipped to about 6,000 characters) is sent.
+- **AI recap**: runs only in **Show recap** mode (default is **Show message**). Uses a small model when one is available; otherwise it keeps the clipped message. Recaps run in the background, are cached by turn, and ignore stale results. Only the last assistant message (clipped to about 6,000 characters) is sent.
 
 ## Actions
 
