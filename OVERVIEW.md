@@ -108,7 +108,7 @@ Finished and failed turns keep a short summary on Inbox, Pinned, Snoozed and Set
 
 ## Notes and limits
 
-- Enable under Settings → Sidebar view → Inbox Panel. Edit snooze presets under Settings → Plugins → Inbox Panel.
+- Enable under Settings → Sidebar view → Inbox Panel.
 - Covers top-level agents only; subagents and background helpers are excluded.
 - Events are recorded while no client is open, and state syncs across connected clients.
 - Paseo does not distinguish a question from an approval request, so both wake a snoozed agent early.
