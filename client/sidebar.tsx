@@ -1007,7 +1007,7 @@ function EmptyInbox({ theme }: { theme: PluginTheme }) {
  * In active modes, an update or running prompt renders as a compact subtitle directly under the title (recap/prompt line, optional single next-steps line, and a meta/PR footer) with no card border; otherwise the meta sits on the second line.
  * Minimal mode keeps the meta line below the title and the menu absolutely placed under the status/time.
  * In All hosts mode the host name sits in muted grey next to the project. Everything opens the workspace except the PR chip (opens it on the forge), the pin (unpins) and the three-dot menu button.
- * The three-dot button opens the row menu: snooze or wake now, settle or move to inbox, rename, read/unread, pin, copy, open PR and archive workspace.
+ * The three-dot button opens the row menu: snooze, snooze further, or wake now; settle or move to inbox; rename, read/unread, pin, copy, open PR and archive workspace.
  */
 function Row({
   wsRef,
@@ -1135,18 +1135,16 @@ function Row({
     settleItem = { icon: "Check", label: "Settle", onPress: () => exit("settle") };
   }
 
+  const openSnooze = () => {
+    setRenaming(false);
+    setSnoozeOpen(true);
+  };
   const triage: MenuEntry[] = [];
   if (section === "snoozed") {
     triage.push({ icon: "AlarmClockOff", label: "Wake now", onPress: () => exit("unsnooze") });
+    triage.push({ icon: "Clock", label: "Snooze further", onPress: openSnooze });
   } else if (section !== "settled") {
-    triage.push({
-      icon: "Clock",
-      label: "Snooze",
-      onPress: () => {
-        setRenaming(false);
-        setSnoozeOpen(true);
-      },
-    });
+    triage.push({ icon: "Clock", label: "Snooze", onPress: openSnooze });
   }
   triage.push(settleItem);
 
@@ -1905,6 +1903,24 @@ function Chip({
   );
 }
 
+/** Fixed-height inline input: zero vertical padding and centered text, so Android doesn't clip the line inside the box. */
+function inputStyle(theme: PluginTheme) {
+  return {
+    flex: 1,
+    minWidth: 0,
+    height: CHIP_H,
+    paddingHorizontal: 10,
+    paddingVertical: 0,
+    // Android aligns text to the top by default; center it inside the fixed-height box.
+    textAlignVertical: Platform.OS === "android" ? ("center" as const) : undefined,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    color: theme.colors.foreground,
+    fontSize: FONT.chip,
+  };
+}
+
 /** Custom: type a number, pick hours or days, press Enter or ✓. */
 function CustomSnooze({ theme, colors, onPick }: { theme: PluginTheme; colors: Colors; onPick: (until: number) => void }) {
   const [text, setText] = useState("");
@@ -1935,17 +1951,7 @@ function CustomSnooze({ theme, colors, onPick }: { theme: PluginTheme; colors: C
         keyboardType="decimal-pad"
         placeholder="Amount"
         placeholderTextColor={c.foregroundMuted}
-        style={{
-          flex: 1,
-          minWidth: 0,
-          height: CHIP_H,
-          paddingHorizontal: 10,
-          borderRadius: 8,
-          borderWidth: 1,
-          borderColor: c.border,
-          color: c.foreground,
-          fontSize: FONT.chip,
-        }}
+        style={inputStyle(theme)}
       />
       <View style={{ flexDirection: "row", height: CHIP_H, borderRadius: 8, borderWidth: 1, borderColor: c.border, overflow: "hidden" }}>
         {(["hour", "day"] as const).map((u) => (
@@ -2009,17 +2015,7 @@ function RenameInput({
         placeholder={placeholder}
         placeholderTextColor={c.foregroundMuted}
         accessibilityLabel="Workspace name"
-        style={{
-          flex: 1,
-          minWidth: 0,
-          height: CHIP_H,
-          paddingHorizontal: 10,
-          borderRadius: 8,
-          borderWidth: 1,
-          borderColor: c.border,
-          color: c.foreground,
-          fontSize: FONT.chip,
-        }}
+        style={inputStyle(theme)}
       />
       <IconButton theme={theme} hoverBg={colors.active} icon="Check" label="Save name" size={15} box={CHIP_H} onPress={() => onSubmit(text)} />
       <IconButton theme={theme} hoverBg={colors.active} icon="X" label="Cancel rename" size={15} box={CHIP_H} onPress={onCancel} />
