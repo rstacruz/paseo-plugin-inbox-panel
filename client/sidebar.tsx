@@ -1109,7 +1109,7 @@ function Row({
   const open = () => props.navigation.openWorkspace(wsRef);
   const fg = parseRgb(theme.colors.foreground);
   const darkTheme = fg ? (fg[0]! + fg[1]! + fg[2]!) / 765 > 0.5 : true;
-  const cue = showAvatars ? avatarCue(section, status) : null;
+  const cue = showAvatars ? avatarCue(section, status, unread) : null;
   let avatarCutout = theme.colors.surface0;
   if (active || lit) {
     const alpha = darkTheme ? OVERLAY_ALPHA.dark : OVERLAY_ALPHA.light;

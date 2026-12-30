@@ -6,6 +6,10 @@
 
 - **Snooze further**: snoozed rows can push their wake time out from the row menu.
 
+### Changed
+
+- Snoozed rows that are unread now show a green clock badge instead of grey.
+
 ### Fixed
 
 - Custom snooze and rename inputs no longer clip vertically on Android.

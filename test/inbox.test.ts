@@ -3,6 +3,7 @@ import { describe, it } from "vitest";
 import type { PluginWorkspaceSnapshot } from "@getpaseo/plugin";
 import {
   applyOp,
+  avatarCue,
   customSnoozeUntil,
   findSnoozePreset,
   onAttention,
@@ -57,6 +58,11 @@ describe("inbox logic", () => {
     assert.equal(snoozeWakeLabel(findSnoozePreset("tomorrow", morning)!.until, morning), "Tomorrow 09:00");
     assert.equal(snoozeWakeLabel(monday.until, morning), "Mon 09:00");
     assert.equal(snoozeWakeLabel(morning + 10 * 86400_000, morning), "12-01 10:00");
+  });
+
+  it("uses the green snoozed badge only for unread snoozed rows", () => {
+    assert.equal(avatarCue("snoozed", null, true), "snoozed-unread");
+    assert.equal(avatarCue("snoozed", null, false), "snoozed");
   });
 
   it("derives row status priorities, timer and marks", () => {
