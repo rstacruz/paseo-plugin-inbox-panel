@@ -1037,7 +1037,7 @@ function Row({
   updateMode: UpdateMode;
   /** Draw the 32 px avatar beside the row. */
   showAvatars: boolean;
-  /** Snooze presets configured for this device. */
+  /** Snooze presets configured for this device */
   snoozePresets: readonly SnoozePresetRule[];
   /** Whether an extra vertical gap separates this row from the one above. */
   spaced: boolean;

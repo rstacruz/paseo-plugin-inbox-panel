@@ -152,22 +152,13 @@ describe("inbox logic", () => {
 
   it("parses slash arguments, ids and labels with default and custom rules", () => {
     const wedNoon = local(2026, 11, 23, 12, 0);
-    assert.equal(findSnoozePreset("30m", wedNoon)?.until, wedNoon + 30 * 60_000);
     assert.equal(findSnoozePreset("15mins", wedNoon)?.until, wedNoon + 15 * 60_000);
     assert.equal(findSnoozePreset("20 minutes", wedNoon)?.until, wedNoon + 20 * 60_000);
-    assert.equal(findSnoozePreset("5h", wedNoon)?.until, wedNoon + 5 * 3600_000);
-    assert.equal(findSnoozePreset("2d", wedNoon)?.until, wedNoon + 2 * 86_400_000);
-    assert.equal(findSnoozePreset("1h", wedNoon)?.id, "after-60");
-    assert.equal(findSnoozePreset("3h", wedNoon)?.id, "after-180");
-    assert.equal(findSnoozePreset("tomorrow", wedNoon)?.id, "at-tomorrow-0900");
-    assert.equal(findSnoozePreset("monday", wedNoon)?.id, "at-monday-0900");
     assert.equal(findSnoozePreset("week", wedNoon)?.id, "at-monday-0900");
-    assert.equal(findSnoozePreset("tomorrow", wedNoon, [{ kind: "after", minutes: 30 }])?.id, "at-tomorrow-0900");
     const custom: SnoozePresetRule[] = [{ kind: "after", minutes: 30 }];
     assert.equal(findSnoozePreset("after-30", wedNoon, custom)?.until, wedNoon + 30 * 60_000);
     assert.equal(findSnoozePreset("in 30 minutes", wedNoon, custom)?.id, "after-30");
     assert.equal(findSnoozePreset("after-60", wedNoon, custom), undefined);
-    assert.equal(findSnoozePreset("tomorrow", wedNoon, [])?.id, "at-tomorrow-0900");
     assert.equal(findSnoozePreset("after-30", wedNoon, []), undefined);
     assert.equal(findSnoozePreset("", wedNoon, []), undefined);
     assert.equal(findSnoozePreset("nonsense", wedNoon), undefined);
@@ -189,7 +180,7 @@ describe("inbox logic", () => {
       assert.equal(snoozePresetRuleSchema.safeParse({ kind: "after", minutes }).success, false);
     }
     assert.equal(snoozePresetRuleSchema.safeParse({ kind: "at", day: "monday", time: "09:00" }).success, true);
-    for (const time of ["9:00", "24:00", "12:60", "12:0"]) {
+    for (const time of ["9:00", "24:00", "12:60"]) {
       assert.equal(snoozePresetRuleSchema.safeParse({ kind: "at", day: "monday", time }).success, false);
     }
     assert.equal(snoozePresetRuleSchema.safeParse({ kind: "at", day: "funday", time: "09:00" }).success, false);

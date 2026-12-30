@@ -72,19 +72,18 @@ const snoozeDaySchema = z.enum(["today", "tomorrow", "monday", "tuesday", "wedne
 export const snoozePresetRuleSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("after"),
-    /** Relative delay, canonical in minutes. Range: 1 minute .. 30 days. */
     minutes: z.number().int().min(1).max(60 * 24 * 30),
   }),
   z.object({
     kind: z.literal("at"),
     day: snoozeDaySchema,
-    /** Local clock time, HH:MM (24-hour). */
+    /** Local clock time, HH:MM (24-hour) */
     time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   }),
 ]);
 export type SnoozePresetRule = z.infer<typeof snoozePresetRuleSchema>;
 
-/** Default snooze rules: 1 hour, 3 hours, tomorrow 9:00, next Monday 9:00. */
+/** Default snooze rules */
 export const DEFAULT_SNOOZE_PRESETS: readonly SnoozePresetRule[] = [
   { kind: "after", minutes: 60 },
   { kind: "after", minutes: 180 },
@@ -99,7 +98,7 @@ export const prefsSchema = z.object({
   updateMode: updateModeSchema.optional(),
   /** Show the 32 px Mesh Foundry avatar beside each row title. Off by default. */
   showAvatars: z.boolean().default(false),
-  /** Snooze menu presets, in resolved wake-time order when shown. */
+  /** Snooze menu presets in wake-time order */
   snoozePresets: z.array(snoozePresetRuleSchema).max(8).default([...DEFAULT_SNOOZE_PRESETS]),
 });
 export type Prefs = z.infer<typeof prefsSchema>;

@@ -143,7 +143,7 @@ export function compact(e: InboxEntry): InboxEntry | null {
   return Object.keys(out).length ? (out as InboxEntry) : null;
 }
 
-// ---- Snooze presets (configurable rules; defaults: in 1 hour, in 3 hours, tomorrow 9:00, next Monday 9:00; plus custom hours / days) ----
+// ---- Snooze presets ----
 
 export interface SnoozePreset {
   id: string;
@@ -204,7 +204,7 @@ function resolvePreset(rule: SnoozePresetRule, now: number) {
   return { id: `at-${rule.day}-${rule.time.replace(":", "")}`, label, when, until: wake.getTime() };
 }
 
-/** Snooze menu: sorted by wake-up time, one entry per minute. Duplicate minutes keep the first rule in the original order. */
+/** Snooze presets sorted by wake time */
 export function resolveSnoozePresets(now: number, rules: readonly SnoozePresetRule[] = DEFAULT_SNOOZE_PRESETS) {
   const seen = new Set<number>();
   const resolved: Array<{ preset: SnoozePreset; index: number }> = [];
@@ -234,7 +234,6 @@ const DEFAULT_PRESET_ALIASES: Record<string, string> = {
   week: "at-monday-0900",
 };
 
-/** Named shortcuts resolve against the default rules even when another default rule shares their wake minute. */
 function findDefaultPreset(id: string, now: number) {
   for (const rule of DEFAULT_SNOOZE_PRESETS) {
     const preset = resolvePreset(rule, now);
@@ -243,7 +242,7 @@ function findDefaultPreset(id: string, now: number) {
   return undefined;
 }
 
-/** Slash command argument: 30m, 5h, 2d, 1h, 3h, tomorrow, monday, a preset id, or a preset label. */
+/** Preset for a slash command argument */
 export function findSnoozePreset(
   arg: string,
   now: number,

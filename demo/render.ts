@@ -41,7 +41,6 @@ import {
 
 /** Fixed "now" so generated pages and PNG renders are deterministic. */
 export const NOW = Date.parse("2026-12-23T12:00:00.000Z");
-/** Example configured presets: 30 minutes, 2 hours, tomorrow 09:00, Monday 09:00. */
 export const CONFIGURED_SNOOZE_PRESETS: readonly SnoozePresetRule[] = [
   { kind: "after", minutes: 30 },
   { kind: "after", minutes: 120 },
@@ -414,7 +413,7 @@ export interface PanelSpec {
   hostLabels?: boolean;
   /** Show the 32 px Mesh Foundry avatar beside each row; defaults to false, as in the plugin. */
   showAvatars?: boolean;
-  /** Snooze presets shown in an open row menu; omitted means the plugin defaults. */
+  /** Snooze presets in open row menu; omitted uses defaults */
   snoozePresets?: readonly SnoozePresetRule[];
 }
 
