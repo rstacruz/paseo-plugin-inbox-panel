@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1 — 2026-12-30
+
+### Changed
+
+- README: install from the Paseo plugins registry (`rstacruz/inbox-panel`), or directly from Git.
+- Tests migrated to Vitest with fast-check property coverage.
+
+### Added
+
+- GitHub Actions CI and tag-driven release workflow using npm trusted publishing.
+
 ## 0.3.0 — 2026-12-30
 
 First npm release as `@rstacruz/paseo-inbox-panel`, built on the 0.2.0
