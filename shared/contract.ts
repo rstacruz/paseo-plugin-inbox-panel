@@ -60,14 +60,14 @@ export const updateModeSchema = z
   .transform((mode) => (mode === "recap-next" ? "recap" : mode));
 export type UpdateMode = z.infer<typeof updateModeSchema>;
 
-/** Host-scoped display settings */
+/** Host-scoped display mode. `updateMode` omitted means the default message view. */
 export const displaySchema = z.object({
   updateMode: updateModeSchema.optional(),
 });
 export type Display = z.infer<typeof displaySchema>;
 export const displaySettings = defineSettings({ id: "display", scope: "host", version: 1, schema: displaySchema });
 
-/** Per-device sidebar preferences; hostId null means all hosts */
+/** Per-device sidebar preferences. `hostId` null means all hosts. */
 export const prefsSchema = z.object({
   /** Defaulted so a fresh device reads as ready prefs and can persist its first selection. */
   hostId: z.string().nullable().default(null),
