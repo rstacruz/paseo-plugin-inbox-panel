@@ -444,7 +444,7 @@ function RuleEditor({
       style={{
         width: compact ? 26 : 24,
         height: compact ? 30 : 28,
-        marginLeft: compact ? -6 : -4,
+        marginLeft: -4,
         alignItems: "center",
         justifyContent: "center",
         borderRadius: 999,
@@ -462,7 +462,7 @@ function RuleEditor({
       style={{
         width: compact ? 26 : 24,
         height: compact ? 26 : 24,
-        marginRight: compact ? -3 : -2,
+        marginRight: -2,
         alignItems: "center",
         justifyContent: "center",
         borderRadius: 999,
@@ -492,7 +492,7 @@ function RuleEditor({
     <View
       onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
       style={{
-        paddingHorizontal: compact ? 12 : 16,
+        paddingHorizontal: compact ? 8 : 16,
         paddingVertical: 10,
         gap: compact ? 7 : 8,
         opacity: dimmed ? 0.45 : 1,
@@ -797,7 +797,8 @@ function ReadySettings({ prefs, theme, compact }: { prefs: ReadyPrefs; theme: Pl
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
-          padding: compact ? 12 : 16,
+          paddingHorizontal: compact ? 0 : 16,
+          paddingVertical: compact ? 8 : 16,
           gap: compact ? 14 : 20,
           flexDirection: compact ? "column" : "row",
           flexWrap: compact ? "nowrap" : "wrap",
@@ -860,7 +861,7 @@ function ReadySettings({ prefs, theme, compact }: { prefs: ReadyPrefs; theme: Pl
               flexDirection: "row",
               alignItems: "center",
               gap: 8,
-              paddingHorizontal: compact ? 12 : 16,
+              paddingHorizontal: compact ? 8 : 16,
               paddingVertical: compact ? 8 : 10,
             }}
           >
