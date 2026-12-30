@@ -311,6 +311,13 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   const migratedMode = useRef(false);
   const pendingPrefs = useRef<Partial<Pick<Prefs, "hostId" | "showAvatars">>>({});
   const pendingDisplay = useRef<Partial<Pick<Display, "updateMode">>>({});
+  const displaySaveSeq = useRef(0);
+  const saveDisplayValues = (values: Display, revision: string) => {
+    const seq = ++displaySaveSeq.current;
+    void display.save(values, revision).then(() => {
+      if (displaySaveSeq.current === seq) pickedMode.current = false;
+    });
+  };
   useEffect(() => {
     if (prefs.status !== "ready" && prefs.status !== "invalid") return;
     if (!adoptedPrefs.current && prefs.status === "ready") {
@@ -328,28 +335,29 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   }, [prefs]);
   useEffect(() => {
     if (display.status !== "ready" && display.status !== "invalid") return;
+    const revision = display.revision;
     const pending = pendingDisplay.current;
     if (display.status === "invalid") {
       if ("updateMode" in pending) {
         pendingDisplay.current = {};
-        void display.save({ updateMode: pending.updateMode }, display.revision);
+        saveDisplayValues({ updateMode: pending.updateMode }, revision);
       }
       return;
     }
     const hostMode = display.values.updateMode;
     const legacyMode = prefs.status === "ready" ? prefs.values.updateMode : undefined;
-    if (!pickedMode.current && !("updateMode" in pending)) {
-      if (hostMode !== undefined) setUpdateMode(hostMode);
-      else if (legacyMode !== undefined) setUpdateMode(legacyMode);
+    if (!pickedMode.current && !display.saving && !("updateMode" in pending)) {
+      const legacyDisplay = migratedMode.current ? undefined : legacyMode;
+      setUpdateMode(hostMode ?? legacyDisplay ?? "fallback");
     }
     if ("updateMode" in pending) {
       pendingDisplay.current = {};
-      void display.save({ ...display.values, ...pending }, display.revision);
+      saveDisplayValues({ ...display.values, ...pending }, revision);
       return;
     }
     if (hostMode === undefined && legacyMode !== undefined && !pickedMode.current && !migratedMode.current) {
       migratedMode.current = true;
-      void display.save({ ...display.values, updateMode: legacyMode }, display.revision);
+      saveDisplayValues({ ...display.values, updateMode: legacyMode }, revision);
     }
   }, [prefs, display]);
   const savePrefs = (patch: Partial<Pick<Prefs, "hostId" | "showAvatars">>) => {
@@ -364,8 +372,9 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   const saveDisplay = (patch: Partial<Pick<Display, "updateMode">>) => {
     if (display.status === "ready" || display.status === "invalid") {
       const base = display.status === "ready" ? display.values : { updateMode: undefined };
-      void display.save({ ...base, ...pendingDisplay.current, ...patch }, display.revision);
+      const values = { ...base, ...pendingDisplay.current, ...patch };
       pendingDisplay.current = {};
+      saveDisplayValues(values, display.revision);
       return;
     }
     pendingDisplay.current = { ...pendingDisplay.current, ...patch };
@@ -377,6 +386,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   };
   const pickUpdateMode = (mode: UpdateMode) => {
     pickedMode.current = true;
+    migratedMode.current = true;
     setUpdateMode(mode);
     saveDisplay({ updateMode: mode });
   };

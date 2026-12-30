@@ -1,7 +1,7 @@
 // Inbox Panel server: listens in the daemon for turn finished / waiting for approval / started running, keeps inbox state and pushes it to every client.
 // Inbox state lives in the plugin's own file; pin/unpin mirror Paseo's workspace pin and the "purge" action archives workspaces in Paseo.
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { actionRpc, displaySettings, stateSubscription, type InboxOp, type InboxUpdate } from "./shared/contract";
+import { actionRpc, displaySettings, stateSubscription, type InboxOp, type InboxUpdate, type UpdateMode } from "./shared/contract";
 import { applyOp, onAttention, onSnoozeTick, onTurnStart } from "./shared/inbox";
 import {
   clearPendingUpdate,
@@ -96,7 +96,16 @@ export default function contribute(server: PluginServerContext) {
       }
       const message = decision.text;
       const fallback = firstParagraph(message);
-      const mode = updateModeFromSettings(await display.read());
+      let mode: UpdateMode = "fallback";
+      try {
+        mode = updateModeFromSettings(await display.read());
+      } catch (err) {
+        console.error(
+          "[paseo-inbox-panel] display settings read failed",
+          agent.id,
+          err instanceof Error ? err.name : "Error",
+        );
+      }
       if (!shouldSummarize(mode)) {
         const update: InboxUpdate = {
           turnId: turnId!,
