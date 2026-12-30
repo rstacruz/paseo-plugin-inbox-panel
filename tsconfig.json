@@ -23,7 +23,6 @@
     "**/*.tsx"
   ],
   "exclude": [
-    "test",
     "node_modules"
   ]
 }

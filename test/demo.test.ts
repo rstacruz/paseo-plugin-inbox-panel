@@ -1,12 +1,13 @@
-// Run: npm test
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fixture, NOW, orderedSections, renderCataloguePage, renderDemoPage, renderPanel } from "../demo/render";
 import { applyOp } from "../shared/inbox";
+import { describe, it } from "vitest";
 
-async function main() {
+describe("demo renderer", () => {
+it("renders the demo, catalogue and panel consistently with the sidebar", async () => {
   const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
   const sidebar = await readFile(path.join(root, "client/sidebar.tsx"), "utf8");
   const shared = await readFile(path.join(root, "shared/inbox.ts"), "utf8");
@@ -161,11 +162,5 @@ async function main() {
   );
   assert.ok(!demo.toLowerCase().includes("blood"), "demo fixture stays generic");
   assert.ok(!catalogue.toLowerCase().includes("blood"), "catalogue fixture stays generic");
-
-  console.log("demo tests passed");
-}
-
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
+});
 });
