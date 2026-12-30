@@ -3,7 +3,7 @@ import { PanResponder, Platform, Pressable, Text, TextInput, View } from "react-
 import type { PluginTheme } from "@getpaseo/plugin";
 import type { PluginSurfaceProps, SettingsState } from "@getpaseo/plugin/client";
 import { useSettings } from "@getpaseo/plugin/client";
-import { Icon, Modal, ScrollView, SettingsAction, SettingsCard, SettingsRow, SettingsSection, useToast } from "@getpaseo/plugin/client/ui";
+import { Icon, Modal, SettingsAction, SettingsCard, SettingsRow, SettingsSection, useToast } from "@getpaseo/plugin/client/ui";
 import { DEFAULT_SNOOZE_PRESETS, prefsSchema, prefsSettings, type SnoozePresetRule } from "../shared/contract";
 import { resolveSnoozePresets } from "../shared/inbox";
 
@@ -806,9 +806,8 @@ function ReadySettings({ prefs, theme, compact }: { prefs: ReadyPrefs; theme: Pl
 
   return (
     <>
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{
+      <View
+        style={{
           paddingHorizontal: compact ? 0 : 16,
           paddingVertical: compact ? 8 : 16,
           gap: compact ? 14 : 20,
@@ -932,7 +931,7 @@ function ReadySettings({ prefs, theme, compact }: { prefs: ReadyPrefs; theme: Pl
         </SettingsCard>
       </SettingsSection>
       </View>
-      </ScrollView>
+      </View>
       <Modal title="Reset presets?" open={confirmReset} onOpenChange={setConfirmReset}>
       <Modal.Content contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16, gap: 14 }}>
         <Text style={{ color: c.foregroundMuted, fontSize: 14, lineHeight: 20 }}>
@@ -971,18 +970,18 @@ export function InboxPanelSettings({ theme, layout }: PluginSurfaceProps) {
   const prefs = useSettings(prefsSettings);
   if (prefs.status === "loading") {
     return (
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 20 }}>
+      <View style={{ padding: 16, gap: 20 }}>
         <SettingsSection title="Snooze presets">
           <SettingsCard>
             <SettingsRow label="Loading settings…" />
           </SettingsCard>
         </SettingsSection>
-      </ScrollView>
+      </View>
     );
   }
   if (prefs.status === "error" || prefs.status === "invalid") {
     return (
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 20 }}>
+      <View style={{ padding: 16, gap: 20 }}>
         <SettingsSection title="Snooze presets">
           <SettingsCard>
             <SettingsAction
@@ -994,7 +993,7 @@ export function InboxPanelSettings({ theme, layout }: PluginSurfaceProps) {
             />
           </SettingsCard>
         </SettingsSection>
-      </ScrollView>
+      </View>
     );
   }
   return <ReadySettings prefs={prefs} theme={theme} compact={layout.compact} />;
