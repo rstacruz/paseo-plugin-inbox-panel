@@ -406,7 +406,7 @@ export interface PanelSpec {
   updateMode?: UpdateMode;
   /** Show each row's host name under the project (All hosts mode). */
   hostLabels?: boolean;
-  /** Show the 32 px Mesh Foundry avatar beside each row; defaults to false, as in the plugin. */
+  /** Show the 32 px Mesh Foundry avatar beside each row; defaults to true, as in the plugin. */
   showAvatars?: boolean;
 }
 
@@ -653,7 +653,7 @@ export function renderPanel(fx: Fixture, spec: PanelSpec, now = NOW) {
   const ordered = orderedSections(fx, now);
   const chunks: string[] = [];
   const updateMode = spec.updateMode ?? "fallback";
-  const showAvatars = spec.showAvatars ?? false;
+  const showAvatars = spec.showAvatars ?? true;
 
   let shelfStarted = false;
   for (const section of SECTION_ORDER) {
@@ -911,7 +911,6 @@ const PANEL_CSS = `
 export function renderDemoPage(fx: Fixture = fixture, now = NOW) {
   const spec: PanelSpec = {
     updateMode: "recap",
-    showAvatars: true,
     inbox: { flags: { "rate-limit": { active: true } } },
   };
   const panel = renderPanel(fx, spec, now);
@@ -975,7 +974,6 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
       scale: 1.08,
       spec: {
         updateMode: "none",
-        showAvatars: true,
         pinned: { shown: ["release-checklist"], total: 1 },
         inbox: {
           shown: ["rate-limit", "orders-migration", "login-test"],
