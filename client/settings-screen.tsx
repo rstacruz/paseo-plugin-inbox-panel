@@ -547,13 +547,16 @@ function MenuPreview({
   const presets = useMemo(() => resolveSnoozePresets(now, rules), [now, rules]);
   const hiddenCount = rules.length - presets.length;
   const c = theme.colors;
-  const rows = Array.from({ length: Math.ceil(presets.length / 2) }, (_, index) => presets.slice(index * 2, index * 2 + 2));
+  const rows = compact
+    ? presets.map((preset) => [preset])
+    : Array.from({ length: Math.ceil(presets.length / 2) }, (_, index) => presets.slice(index * 2, index * 2 + 2));
+  const fontSize = compact ? 12 : 11;
   const chip = {
     height: 30,
     flexDirection: "row" as const,
     alignItems: "center" as const,
-    gap: compact ? 4 : 6,
-    paddingHorizontal: compact ? 6 : 10,
+    gap: compact ? 6 : 4,
+    paddingHorizontal: compact ? 8 : 6,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: c.border,
@@ -563,24 +566,24 @@ function MenuPreview({
       style={{
         width: "100%",
         gap: 8,
-        paddingHorizontal: compact ? 6 : 10,
+        paddingHorizontal: compact ? 8 : 6,
         paddingVertical: 10,
       }}
     >
       <View style={{ gap: compact ? 4 : 6 }}>
         {rows.map((row, rowIndex) => (
-          <View key={rowIndex} style={{ flexDirection: "row", gap: compact ? 4 : 6 }}>
+          <View key={rowIndex} style={{ flexDirection: "row", gap: compact ? 6 : 4 }}>
             {row.map((preset) => (
               <View key={preset.id} style={{ flex: 1, minWidth: 0 }}>
                 <View style={[chip, { justifyContent: "space-between" }]}>
                   <Text
                     numberOfLines={1}
                     ellipsizeMode="tail"
-                    style={{ color: c.foreground, fontSize: compact ? 11 : 12, flexShrink: 1, minWidth: 0 }}
+                    style={{ color: c.foreground, fontSize, flexShrink: 1, minWidth: 0 }}
                   >
                     {preset.label}
                   </Text>
-                  <Text numberOfLines={1} ellipsizeMode="tail" style={{ color: c.foregroundMuted, fontSize: compact ? 11 : 12 }}>
+                  <Text numberOfLines={1} ellipsizeMode="tail" style={{ color: c.foregroundMuted, fontSize }}>
                     {preset.when}
                   </Text>
                 </View>
@@ -591,7 +594,7 @@ function MenuPreview({
         <View>
           <View style={[chip, { justifyContent: "center" }]}>
             <Icon name="SlidersHorizontal" size={13} color={c.foregroundMuted} />
-            <Text style={{ color: c.foregroundMuted, fontSize: compact ? 11 : 12 }}>Custom</Text>
+            <Text style={{ color: c.foregroundMuted, fontSize }}>Custom</Text>
           </View>
         </View>
       </View>
@@ -926,7 +929,7 @@ function ReadySettings({ prefs, theme, compact }: { prefs: ReadyPrefs; theme: Pl
       <View style={compact ? undefined : { width: 310, maxWidth: "100%" }}>
       <SettingsSection title="Menu preview">
         <SettingsCard>
-          <MenuPreview rules={localRules} now={now} theme={theme} compact />
+          <MenuPreview rules={localRules} now={now} theme={theme} compact={compact} />
         </SettingsCard>
       </SettingsSection>
       </View>
