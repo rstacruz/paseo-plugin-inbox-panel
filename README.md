@@ -12,6 +12,14 @@ See [OVERVIEW.md](OVERVIEW.md) for full behavior.
 
 ## Install
 
+From the [Paseo plugins registry](https://paseo.sh/plugins):
+
+```bash
+paseo plugin add rstacruz/inbox-panel
+```
+
+Or install directly from Git:
+
 ```bash
 paseo plugin add git:rstacruz/paseo-plugin-inbox-panel
 ```
@@ -28,7 +36,7 @@ Agents that need you stay at the top; finished, failed, and approval-waiting age
 
 ### Updates stay with the row
 
-Each finished turn carries a one-line recap under its title, in **Show message** or **Show recap** mode. Minimal mode keeps the compact row.
+Each finished turn carries a one-line summary under its title, in **Show message** or **Show recap** mode. AI recaps run only in **Show recap**; **Show message** (the default) uses the clipped last message, and Minimal keeps the compact row.
 
 ![Update recap and next steps under each row](assets/screenshot-updates.png)
 

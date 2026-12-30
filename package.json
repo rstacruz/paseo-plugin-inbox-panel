@@ -1,6 +1,6 @@
 {
-  "name": "paseo-inbox-panel",
-  "version": "0.1.0",
+  "name": "@rstacruz/paseo-inbox-panel",
+  "version": "0.3.0",
   "license": "MIT",
   "files": [
     "paseo-plugin.json",
@@ -14,7 +14,8 @@
     "server/",
     "shared/",
     "assets/",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -37,6 +38,9 @@
     "zod": "^4.4.3"
   },
   "description": "Replaces the Paseo sidebar with an email-style inbox of agents: settle when finished, snooze, pin",
+  "publishConfig": {
+    "access": "public"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rstacruz/paseo-plugin-inbox-panel.git"

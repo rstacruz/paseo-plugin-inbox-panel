@@ -1,6 +1,6 @@
 // Pure update-summary logic: fallback extraction, model response validation, prompt and display rules.
 import { z } from "zod";
-import type { InboxEntry, InboxStateMap, InboxUpdate, Prefs, UpdateMode } from "./contract";
+import type { Display, InboxEntry, InboxStateMap, InboxUpdate, UpdateMode } from "./contract";
 import type { Section } from "./inbox";
 
 export const FALLBACK_MAX_CHARS = 100;
@@ -322,10 +322,26 @@ export function showsRunningPanel(section: Section, mode: UpdateMode) {
   return section === "working" && mode !== "none";
 }
 
-/** Existing saved prefs may omit updateMode; treat that as the default message view. */
-export function updateModeOf(prefs: Pick<Prefs, "updateMode"> | undefined) {
-  const mode = prefs?.updateMode;
+/** Saved display mode, or the message view when none is saved. */
+export function updateModeOf(settings: Pick<Display, "updateMode"> | undefined) {
+  const mode = settings?.updateMode;
   return mode ?? "fallback";
+}
+
+export type DisplaySettingsState =
+  | { status: "ready"; values: Pick<Display, "updateMode"> }
+  | { status: "invalid" }
+  | { status: "loading" }
+  | { status: "error" };
+
+/** Host display mode, or the message view when settings are missing or unreadable. */
+export function updateModeFromSettings(state: DisplaySettingsState | undefined) {
+  return state?.status === "ready" ? updateModeOf(state.values) : "fallback";
+}
+
+/** Only Show recap mode generates a summary. */
+export function shouldSummarize(mode: UpdateMode) {
+  return mode === "recap";
 }
 
 /** Remove a pending update regardless of turn id, so a canceled or overridden turn cannot leave a spinner. */

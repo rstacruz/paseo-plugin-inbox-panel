@@ -8,8 +8,8 @@ import { copyText as copyToClipboard, Icon, ScrollView, useToast } from "@getpas
 import { openExternalUrl, useAgents, useHosts, usePaseo, useRpc, useSettings, useSubscription, useWorkspace, useWorkspaces } from "@getpaseo/plugin/client";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { MeshAvatar } from "./avatar";
-import { actionRpc, prefsSettings, stateSubscription, type InboxOp, type InboxStateMap, type Prefs, type UpdateMode } from "../shared/contract";
-import { lastUserPrompt, resolveUpdateDisplay, showsRunningPanel, showsUpdatePanel, updateModeOf, type UpdateDisplay } from "../shared/update";
+import { actionRpc, displaySettings, prefsSettings, stateSubscription, type Display, type InboxOp, type InboxStateMap, type Prefs, type UpdateMode } from "../shared/contract";
+import { lastUserPrompt, resolveUpdateDisplay, showsRunningPanel, showsUpdatePanel, type UpdateDisplay } from "../shared/update";
 import {
   SECTION_ORDER,
   type Section,
@@ -297,9 +297,9 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
     };
   }, [activeId, activeUnread, act]);
 
-  // Host filter and update display options (like the default sidebar's Display sheet): one top bar above the list, persisted per device.
   const hosts = useHosts();
   const prefs = useSettings(prefsSettings);
+  const display = useSettings(displaySettings);
   const [hostId, setHostId] = useState<string | null>(null);
   const [updateMode, setUpdateMode] = useState<UpdateMode>("fallback");
   const [showAvatars, setShowAvatars] = useState(false);
@@ -308,24 +308,59 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   const pickedMode = useRef(false);
   const pickedAvatars = useRef(false);
   const adoptedPrefs = useRef(false);
-  const pendingPrefs = useRef<Partial<Pick<Prefs, "hostId" | "updateMode" | "showAvatars">>>({});
+  const migratedMode = useRef(false);
+  const pendingPrefs = useRef<Partial<Pick<Prefs, "hostId" | "showAvatars">>>({});
+  const pendingDisplay = useRef<Partial<Pick<Display, "updateMode">>>({});
+  const displaySaveSeq = useRef(0);
+  const saveDisplayValues = (values: Display, revision: string) => {
+    const seq = ++displaySaveSeq.current;
+    void display.save(values, revision).then(() => {
+      if (displaySaveSeq.current === seq) pickedMode.current = false;
+    });
+  };
   useEffect(() => {
     if (prefs.status !== "ready" && prefs.status !== "invalid") return;
     if (!adoptedPrefs.current && prefs.status === "ready") {
       adoptedPrefs.current = true;
       const pending = pendingPrefs.current;
       if (!pickedHost.current && !("hostId" in pending)) setHostId(prefs.values.hostId);
-      if (!pickedMode.current && !("updateMode" in pending)) setUpdateMode(updateModeOf(prefs.values));
       if (!pickedAvatars.current && !("showAvatars" in pending)) setShowAvatars(prefs.values.showAvatars);
     }
     const pending = pendingPrefs.current;
-    if ("hostId" in pending || "updateMode" in pending || "showAvatars" in pending) {
+    if ("hostId" in pending || "showAvatars" in pending) {
       pendingPrefs.current = {};
       const base = prefs.status === "ready" ? prefs.values : { hostId: null, updateMode: undefined, showAvatars: false };
       void prefs.save({ ...base, ...pending }, prefs.revision);
     }
   }, [prefs]);
-  const savePrefs = (patch: Partial<Pick<Prefs, "hostId" | "updateMode" | "showAvatars">>) => {
+  useEffect(() => {
+    if (display.status !== "ready" && display.status !== "invalid") return;
+    const revision = display.revision;
+    const pending = pendingDisplay.current;
+    if (display.status === "invalid") {
+      if ("updateMode" in pending) {
+        pendingDisplay.current = {};
+        saveDisplayValues({ updateMode: pending.updateMode }, revision);
+      }
+      return;
+    }
+    const hostMode = display.values.updateMode;
+    const legacyMode = prefs.status === "ready" ? prefs.values.updateMode : undefined;
+    if (!pickedMode.current && !display.saving && !("updateMode" in pending)) {
+      const legacyDisplay = migratedMode.current ? undefined : legacyMode;
+      setUpdateMode(hostMode ?? legacyDisplay ?? "fallback");
+    }
+    if ("updateMode" in pending) {
+      pendingDisplay.current = {};
+      saveDisplayValues({ ...display.values, ...pending }, revision);
+      return;
+    }
+    if (hostMode === undefined && legacyMode !== undefined && !pickedMode.current && !migratedMode.current) {
+      migratedMode.current = true;
+      saveDisplayValues({ ...display.values, updateMode: legacyMode }, revision);
+    }
+  }, [prefs, display]);
+  const savePrefs = (patch: Partial<Pick<Prefs, "hostId" | "showAvatars">>) => {
     if (prefs.status === "ready" || prefs.status === "invalid") {
       const base = prefs.status === "ready" ? prefs.values : { hostId: null, updateMode: undefined, showAvatars: false };
       void prefs.save({ ...base, ...pendingPrefs.current, ...patch }, prefs.revision);
@@ -334,6 +369,16 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
     }
     pendingPrefs.current = { ...pendingPrefs.current, ...patch };
   };
+  const saveDisplay = (patch: Partial<Pick<Display, "updateMode">>) => {
+    if (display.status === "ready" || display.status === "invalid") {
+      const base = display.status === "ready" ? display.values : { updateMode: undefined };
+      const values = { ...base, ...pendingDisplay.current, ...patch };
+      pendingDisplay.current = {};
+      saveDisplayValues(values, display.revision);
+      return;
+    }
+    pendingDisplay.current = { ...pendingDisplay.current, ...patch };
+  };
   const pickHost = (id: string | null) => {
     pickedHost.current = true;
     setHostId(id);
@@ -341,8 +386,9 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   };
   const pickUpdateMode = (mode: UpdateMode) => {
     pickedMode.current = true;
+    migratedMode.current = true;
     setUpdateMode(mode);
-    savePrefs({ updateMode: mode });
+    saveDisplay({ updateMode: mode });
   };
   const pickShowAvatars = (value: boolean) => {
     pickedAvatars.current = true;
