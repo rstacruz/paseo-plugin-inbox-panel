@@ -547,6 +547,7 @@ function MenuPreview({
   const presets = useMemo(() => resolveSnoozePresets(now, rules), [now, rules]);
   const hiddenCount = rules.length - presets.length;
   const c = theme.colors;
+  const rows = Array.from({ length: Math.ceil(presets.length / 2) }, (_, index) => presets.slice(index * 2, index * 2 + 2));
   const chip = {
     height: 30,
     flexDirection: "row" as const,
@@ -560,25 +561,34 @@ function MenuPreview({
   return (
     <View
       style={{
+        width: "100%",
         gap: 8,
         paddingHorizontal: compact ? 6 : 10,
         paddingVertical: 10,
       }}
     >
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: compact ? 4 : 6 }}>
-        {presets.map((preset) => (
-          <View key={preset.id} style={{ flexBasis: "40%", flexGrow: 1 }}>
-            <View style={[chip, { justifyContent: "space-between" }]}>
-              <Text numberOfLines={1} style={{ color: c.foreground, fontSize: compact ? 11 : 12, flexShrink: 1 }}>
-                {preset.label}
-              </Text>
-              <Text numberOfLines={1} style={{ color: c.foregroundMuted, fontSize: compact ? 11 : 12 }}>
-                {preset.when}
-              </Text>
-            </View>
+      <View style={{ gap: compact ? 4 : 6 }}>
+        {rows.map((row, rowIndex) => (
+          <View key={rowIndex} style={{ flexDirection: "row", gap: compact ? 4 : 6 }}>
+            {row.map((preset) => (
+              <View key={preset.id} style={{ flex: 1, minWidth: 0 }}>
+                <View style={[chip, { justifyContent: "space-between" }]}>
+                  <Text
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                    style={{ color: c.foreground, fontSize: compact ? 11 : 12, flexShrink: 1, minWidth: 0 }}
+                  >
+                    {preset.label}
+                  </Text>
+                  <Text numberOfLines={1} ellipsizeMode="tail" style={{ color: c.foregroundMuted, fontSize: compact ? 11 : 12 }}>
+                    {preset.when}
+                  </Text>
+                </View>
+              </View>
+            ))}
           </View>
         ))}
-        <View style={{ flexBasis: "100%" }}>
+        <View>
           <View style={[chip, { justifyContent: "center" }]}>
             <Icon name="SlidersHorizontal" size={13} color={c.foregroundMuted} />
             <Text style={{ color: c.foregroundMuted, fontSize: compact ? 11 : 12 }}>Custom</Text>
