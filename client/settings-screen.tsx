@@ -442,12 +442,11 @@ function RuleEditor({
       }}
       hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
       style={{
-        width: compact ? 26 : 24,
+        width: compact ? 30 : 28,
         height: compact ? 30 : 28,
-        marginLeft: -4,
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: 999,
+        overflow: "visible",
       }}
     >
       <Icon name="GripVertical" size={16} color={dragging ? c.accent : c.foregroundMuted} />
