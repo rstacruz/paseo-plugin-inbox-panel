@@ -297,7 +297,6 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
     };
   }, [activeId, activeUnread, act]);
 
-  // Host filter and update display options (like the default sidebar's Display sheet): one top bar above the list. Host and avatars persist on this device; the display mode is host-scoped so the server can gate AI recaps.
   const hosts = useHosts();
   const prefs = useSettings(prefsSettings);
   const display = useSettings(displaySettings);

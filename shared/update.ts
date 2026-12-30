@@ -322,7 +322,7 @@ export function showsRunningPanel(section: Section, mode: UpdateMode) {
   return section === "working" && mode !== "none";
 }
 
-/** Existing saved settings may omit updateMode; treat that as the default message view. */
+/** Saved display mode, defaulting to message view */
 export function updateModeOf(settings: Pick<Display, "updateMode"> | undefined) {
   const mode = settings?.updateMode;
   return mode ?? "fallback";
@@ -334,12 +334,12 @@ export type DisplaySettingsState =
   | { status: "loading" }
   | { status: "error" };
 
-/** Read the display mode from host settings; loading, missing or invalid settings fall back to the message view. */
+/** Display mode from host settings */
 export function updateModeFromSettings(state: DisplaySettingsState | undefined) {
   return state?.status === "ready" ? updateModeOf(state.values) : "fallback";
 }
 
-/** Only Show recap mode runs AI recaps. */
+/** Show recap mode only */
 export function shouldSummarize(mode: UpdateMode) {
   return mode === "recap";
 }
