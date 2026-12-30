@@ -188,6 +188,8 @@ function resolvePreset(rule: SnoozePresetRule, now: number) {
   let daysAhead: number;
   if (rule.day === "today") daysAhead = 0;
   else if (rule.day === "tomorrow") daysAhead = 1;
+  else if (rule.day === "in-2-days") daysAhead = 2;
+  else if (rule.day === "in-3-days") daysAhead = 3;
   else daysAhead = ((WEEKDAY_INDEX[rule.day]! - nowDate.getDay() + 7) % 7) || 7;
   const wake = new Date(now);
   wake.setDate(wake.getDate() + daysAhead);
@@ -199,24 +201,26 @@ function resolvePreset(rule: SnoozePresetRule, now: number) {
     const hour = wake.getHours();
     label = hour < 12 ? "This morning" : hour < 17 ? "This afternoon" : "This evening";
   } else if (daysAhead === 1) label = "Tomorrow";
+  else if (rule.day === "in-2-days") label = "In 2 days";
+  else if (rule.day === "in-3-days") label = "In 3 days";
   else label = `Next ${WEEKDAY_LONG[wake.getDay()]}`;
   const when = daysAhead > 1 ? `${WEEKDAY[wake.getDay()]} ${hm(wake)}` : hm(wake);
   return { id: `at-${rule.day}-${rule.time.replace(":", "")}`, label, when, until: wake.getTime() };
 }
 
-/** Snooze presets sorted by wake time */
+/** Snooze presets in configured order */
 export function resolveSnoozePresets(now: number, rules: readonly SnoozePresetRule[] = DEFAULT_SNOOZE_PRESETS) {
   const seen = new Set<number>();
-  const resolved: Array<{ preset: SnoozePreset; index: number }> = [];
-  for (const [index, rule] of rules.entries()) {
+  const resolved: SnoozePreset[] = [];
+  for (const rule of rules) {
     const preset = resolvePreset(rule, now);
     if (!preset) continue;
     const minute = Math.floor(preset.until / 60_000);
     if (seen.has(minute)) continue;
     seen.add(minute);
-    resolved.push({ preset, index });
+    resolved.push(preset);
   }
-  return resolved.sort((a, b) => a.preset.until - b.preset.until || a.index - b.index).map((entry) => entry.preset);
+  return resolved;
 }
 
 export type SnoozeUnit = "hour" | "day";

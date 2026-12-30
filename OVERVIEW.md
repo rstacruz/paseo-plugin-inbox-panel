@@ -28,7 +28,7 @@ A [Paseo](https://paseo.sh) plugin that turns the sidebar into an email-style in
 ### Snooze it, wake to it later
 
 - Defer a row with configurable presets (defaults: 1 hour, 3 hours, tomorrow 9:00, next Monday 9:00) or a custom interval.
-- Presets are rules: a relative number of minutes, or a day (today, tomorrow, or a weekday) and time. Up to eight, sorted earliest first and deduplicated by minute; a **Today** time already passed is hidden for the day.
+- Presets are rules: a relative number of minutes, or a day (today, tomorrow, 2–3 days ahead, or a weekday) and time. Up to eight, in the order you arrange them and deduplicated by minute; a **Today** time already passed is hidden for the day.
 - Change presets under **Settings → Plugins → Inbox Panel**, or open them from the Command Center with **Inbox Panel: Snooze presets**. Presets are saved per device.
 - Snoozed rows show their wake time and return to the inbox or Pinned.
 

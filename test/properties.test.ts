@@ -91,7 +91,19 @@ const arbSnoozeRule: fc.Arbitrary<SnoozePresetRule> = fc.oneof(
   }),
   fc.record({
     kind: fc.constant("at" as const),
-    day: fc.constantFrom("today", "tomorrow", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"),
+    day: fc.constantFrom(
+      "today",
+      "tomorrow",
+      "in-2-days",
+      "in-3-days",
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+      "sunday",
+    ),
     time: arbSnoozeTime,
   }),
 );
@@ -528,7 +540,7 @@ describe("inbox invariants", () => {
   );
 
   test.prop<[number, SnoozePresetRule[]]>([timestamp, fc.array(arbSnoozeRule, { maxLength: 8 })])(
-    "snooze presets are sorted, unique and in the future for arbitrary rules",
+    "snooze presets are unique and in the future for arbitrary rules",
     (now, rules) => {
       const presets = resolveSnoozePresets(now, rules);
       assert.ok(presets.length <= rules.length);
@@ -536,7 +548,6 @@ describe("inbox invariants", () => {
       for (let i = 0; i < presets.length; i++) {
         const preset = presets[i]!;
         assert.ok(preset.until > now);
-        if (i > 0) assert.ok(presets[i - 1]!.until < preset.until);
         const minute = Math.floor(preset.until / 60_000);
         assert.ok(!minutes.has(minute));
         minutes.add(minute);

@@ -65,7 +65,7 @@ describe("inbox logic", () => {
     assert.equal(snoozeWakeLabel(morning + 10 * 86400_000, morning), "12-01 10:00");
   });
 
-  it("resolves configured rules to sorted labels, wake times and derived ids", () => {
+  it("resolves configured rules in configured order to labels, wake times and derived ids", () => {
     const wedNoon = local(2026, 11, 23, 12, 0);
     const rules: SnoozePresetRule[] = [
       { kind: "after", minutes: 30 },
@@ -80,11 +80,11 @@ describe("inbox logic", () => {
       resolveSnoozePresets(wedNoon, rules).map(({ id, label, when, until }) => ({ id, label, when, until })),
       [
         { id: "after-30", label: "In 30 minutes", when: "12:30", until: local(2026, 11, 23, 12, 30) },
-        { id: "after-90", label: "In 90 minutes", when: "13:30", until: local(2026, 11, 23, 13, 30) },
         { id: "after-120", label: "In 2 hours", when: "14:00", until: local(2026, 11, 23, 14, 0) },
+        { id: "after-90", label: "In 90 minutes", when: "13:30", until: local(2026, 11, 23, 13, 30) },
+        { id: "after-1440", label: "In 1 day", when: "Thu 12:00", until: local(2026, 11, 24, 12, 0) },
         { id: "at-today-1500", label: "This afternoon", when: "15:00", until: local(2026, 11, 23, 15, 0) },
         { id: "at-tomorrow-0900", label: "Tomorrow", when: "09:00", until: local(2026, 11, 24, 9, 0) },
-        { id: "after-1440", label: "In 1 day", when: "Thu 12:00", until: local(2026, 11, 24, 12, 0) },
         { id: "at-monday-0900", label: "Next Monday", when: "Mon 09:00", until: local(2026, 11, 28, 9, 0) },
       ],
     );
@@ -100,6 +100,20 @@ describe("inbox logic", () => {
       { kind: "at", day: "today", time: "18:00" },
     ]).map((p) => p.label);
     assert.deepEqual(todayLabels, ["This morning", "This afternoon", "This evening"]);
+  });
+
+  it("resolves in-2-days and in-3-days relative day rules", () => {
+    const wedNoon = local(2026, 11, 23, 12, 0);
+    assert.deepEqual(
+      resolveSnoozePresets(wedNoon, [
+        { kind: "at", day: "in-2-days", time: "09:00" },
+        { kind: "at", day: "in-3-days", time: "09:00" },
+      ]).map(({ id, label, when, until }) => ({ id, label, when, until })),
+      [
+        { id: "at-in-2-days-0900", label: "In 2 days", when: "Fri 09:00", until: local(2026, 11, 25, 9, 0) },
+        { id: "at-in-3-days-0900", label: "In 3 days", when: "Sat 09:00", until: local(2026, 11, 26, 9, 0) },
+      ],
+    );
   });
 
   it("hides at-today rules once their time has passed", () => {
@@ -181,6 +195,8 @@ describe("inbox logic", () => {
       assert.equal(snoozePresetRuleSchema.safeParse({ kind: "after", minutes }).success, false);
     }
     assert.equal(snoozePresetRuleSchema.safeParse({ kind: "at", day: "monday", time: "09:00" }).success, true);
+    assert.equal(snoozePresetRuleSchema.safeParse({ kind: "at", day: "in-2-days", time: "09:00" }).success, true);
+    assert.equal(snoozePresetRuleSchema.safeParse({ kind: "at", day: "in-3-days", time: "09:00" }).success, true);
     for (const time of ["9:00", "24:00", "12:60"]) {
       assert.equal(snoozePresetRuleSchema.safeParse({ kind: "at", day: "monday", time }).success, false);
     }

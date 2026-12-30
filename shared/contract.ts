@@ -67,7 +67,19 @@ export const displaySchema = z.object({
 export type Display = z.infer<typeof displaySchema>;
 export const displaySettings = defineSettings({ id: "display", scope: "host", version: 1, schema: displaySchema });
 
-const snoozeDaySchema = z.enum(["today", "tomorrow", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]);
+const snoozeDaySchema = z.enum([
+  "today",
+  "tomorrow",
+  "in-2-days",
+  "in-3-days",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+]);
 
 export const snoozePresetRuleSchema = z.discriminatedUnion("kind", [
   z.object({
@@ -98,7 +110,7 @@ export const prefsSchema = z.object({
   updateMode: updateModeSchema.optional(),
   /** Show the 32 px Mesh Foundry avatar beside each row title. On by default. */
   showAvatars: z.boolean().default(true),
-  /** Snooze menu presets in wake-time order */
+  /** Snooze menu presets in menu order */
   snoozePresets: z.array(snoozePresetRuleSchema).max(8).default([...DEFAULT_SNOOZE_PRESETS]),
 });
 export type Prefs = z.infer<typeof prefsSchema>;
