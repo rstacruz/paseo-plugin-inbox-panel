@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Snooze further**: snoozed rows can push their wake time out from the row menu.
+
+### Fixed
+
+- Custom snooze and rename inputs no longer clip vertically on Android.
+
 ## 0.3.1 — 2026-12-30
 
 ### Changed

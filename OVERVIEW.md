@@ -95,7 +95,7 @@ Finished and failed turns keep a short summary on Inbox, Pinned, Snoozed and Set
 ## Actions
 
 - **Row menu**: open with the three-dot button or right-click (web and desktop). Groups:
-  - Triage: Snooze / Wake now; Settle, Move to inbox, or Cancel settle; Archive workspace.
+  - Triage: Snooze / Snooze further / Wake now; Settle, Move to inbox, or Cancel settle; Archive workspace.
   - Organisation: Rename, Mark as read/unread, Pin/Unpin.
   - Links and copies: Open pull request, Copy path, Copy branch name.
 - **Rename**: inline field prefilled with the current title. Enter or ✓ saves, X cancels, empty restores Paseo's default name. Changes the workspace title in Paseo.
