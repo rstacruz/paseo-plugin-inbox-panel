@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 — 2026-12-31
+
+### Fixed
+
+- A failed workspace no longer stays **Failed** while a new turn is already running: marking a row read or starting a turn clears Paseo's stale error attention.
+
 ## 0.4.0 — 2026-12-31
 
 ### Added

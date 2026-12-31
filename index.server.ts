@@ -14,6 +14,7 @@ import {
 } from "./shared/update";
 import { InboxStore } from "./server/store";
 import { SummaryCoordinator } from "./server/summarize";
+import { clearWorkspaceAttention } from "./server/attention";
 
 interface HookAgent {
   workspaceId: string | null;
@@ -168,7 +169,7 @@ export default function contribute(server: PluginServerContext) {
   );
 
   cleanups.push(
-    server.addHook("agent.turn.before", async ({ agent, turnId }) => {
+    server.addHook("agent.turn.before", async ({ agent, turnId }, ctx) => {
       const id = workspaceOf(agent);
       if (!id) return;
       if (turnId != null) latestTurn.set(id, turnId);
@@ -176,6 +177,8 @@ export default function contribute(server: PluginServerContext) {
         const next = onTurnStart(e);
         return next === e ? null : next;
       });
+      // A new turn supersedes an older failure; clear Paseo's unread error attention so a running workspace stops showing as failed.
+      void clearWorkspaceAttention(ctx.paseo, [id]);
     }),
   );
 
@@ -224,6 +227,8 @@ export default function contribute(server: PluginServerContext) {
       }
     }
     store.update(workspaceIds, (e) => applyOp(e, op, now, until));
+    // Marking read mirrors Paseo's own clear-attention, so failed/finished attention does not linger in ws.status.
+    if (op === "read" && !(await clearWorkspaceAttention(ctx.paseo, workspaceIds))) ok = false;
     return { ok };
   });
 
