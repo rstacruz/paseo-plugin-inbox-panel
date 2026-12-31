@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-31
 
 ### Added
 
+- **Configurable snooze presets**: edit and drag to reorder up to eight After or At rules (including **In 2 days** and **In 3 days**) in Settings → Plugins → Inbox Panel, or from the Command Center.
 - **Snooze further**: snoozed rows can push their wake time out from the row menu.
 
 ### Changed
@@ -14,6 +15,7 @@
 ### Fixed
 
 - Custom snooze and rename inputs no longer clip vertically on Android.
+- The snooze preset editor fits compact mobile widths without clipping or wrapping, uses pill controls, and keeps preset order.
 
 ## 0.3.1 — 2026-12-30
 

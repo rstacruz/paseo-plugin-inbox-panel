@@ -8,7 +8,7 @@ import { copyText as copyToClipboard, Icon, ScrollView, useToast } from "@getpas
 import { openExternalUrl, useAgents, useHosts, usePaseo, useRpc, useSettings, useSubscription, useWorkspace, useWorkspaces } from "@getpaseo/plugin/client";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { MeshAvatar } from "./avatar";
-import { actionRpc, displaySettings, prefsSettings, stateSubscription, type Display, type InboxOp, type InboxStateMap, type Prefs, type UpdateMode } from "../shared/contract";
+import { actionRpc, displaySettings, prefsSchema, prefsSettings, stateSubscription, type Display, type InboxOp, type InboxStateMap, type Prefs, type SnoozePresetRule, type UpdateMode } from "../shared/contract";
 import { lastUserPrompt, resolveUpdateDisplay, showsRunningPanel, showsUpdatePanel, type UpdateDisplay } from "../shared/update";
 import {
   SECTION_ORDER,
@@ -83,6 +83,7 @@ const AVATAR_GAP = 12;
 const TOP_BAR_H = 38;
 const HOST_POPOVER_W = 220;
 const DISPLAY_POPOVER_W = 252;
+const FALLBACK_PREFS: Prefs = prefsSchema.parse({});
 const UPDATE_MODES: readonly { mode: UpdateMode; label: string }[] = [
   { mode: "none", label: "Minimal" },
   { mode: "fallback", label: "Show message" },
@@ -303,6 +304,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   const [hostId, setHostId] = useState<string | null>(null);
   const [updateMode, setUpdateMode] = useState<UpdateMode>("fallback");
   const [showAvatars, setShowAvatars] = useState(true);
+  const snoozePresets: readonly SnoozePresetRule[] = prefs.status === "ready" ? prefs.values.snoozePresets : FALLBACK_PREFS.snoozePresets;
   const [popover, setPopover] = useState<"host" | "display" | null>(null);
   const pickedHost = useRef(false);
   const pickedMode = useRef(false);
@@ -329,7 +331,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
     const pending = pendingPrefs.current;
     if ("hostId" in pending || "showAvatars" in pending) {
       pendingPrefs.current = {};
-      const base = prefs.status === "ready" ? prefs.values : { hostId: null, updateMode: undefined, showAvatars: true };
+      const base = prefs.status === "ready" ? prefs.values : FALLBACK_PREFS;
       void prefs.save({ ...base, ...pending }, prefs.revision);
     }
   }, [prefs]);
@@ -362,7 +364,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
   }, [prefs, display]);
   const savePrefs = (patch: Partial<Pick<Prefs, "hostId" | "showAvatars">>) => {
     if (prefs.status === "ready" || prefs.status === "invalid") {
-      const base = prefs.status === "ready" ? prefs.values : { hostId: null, updateMode: undefined, showAvatars: true };
+      const base = prefs.status === "ready" ? prefs.values : FALLBACK_PREFS;
       void prefs.save({ ...base, ...pendingPrefs.current, ...patch }, prefs.revision);
       pendingPrefs.current = {};
       return;
@@ -496,6 +498,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
                     hostLabel={showHost ? (hostLabels.get(ref.hostId) ?? ref.hostId) : null}
                     updateMode={updateMode}
                     showAvatars={showAvatars}
+                    snoozePresets={snoozePresets}
                     spaced={updateMode !== "none" && index > 0}
                     openMenu={openMenu}
                     menuOpen={menu?.rowId === ref.id}
@@ -1017,6 +1020,7 @@ function Row({
   hostLabel,
   updateMode,
   showAvatars,
+  snoozePresets,
   spaced,
   openMenu,
   menuOpen,
@@ -1033,6 +1037,8 @@ function Row({
   updateMode: UpdateMode;
   /** Draw the 32 px avatar beside the row. */
   showAvatars: boolean;
+  /** Snooze presets configured for this device */
+  snoozePresets: readonly SnoozePresetRule[];
   /** Whether an extra vertical gap separates this row from the one above. */
   spaced: boolean;
   openMenu: (clientX: number, clientY: number, content: MenuContent, rowId?: string) => void;
@@ -1350,6 +1356,7 @@ function Row({
             theme={theme}
             colors={colors}
             now={now}
+            rules={snoozePresets}
             onPick={(until) => exit("snooze", until)}
           />
         ) : null}
@@ -1796,14 +1803,16 @@ function SnoozeChips({
   theme,
   colors,
   now,
+  rules,
   onPick,
 }: {
   theme: PluginTheme;
   colors: Colors;
   now: number;
+  rules: readonly SnoozePresetRule[];
   onPick: (until: number) => void;
 }) {
-  const presets = useMemo(() => resolveSnoozePresets(now), [now]);
+  const presets = useMemo(() => resolveSnoozePresets(now, rules), [now, rules]);
   const [custom, setCustom] = useState(false);
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 8, paddingTop: 2, paddingBottom: 8 }}>
@@ -1816,7 +1825,10 @@ function SnoozeChips({
           when={o.when}
           delay={i * 30}
           // Recompute at click time so a menu left open doesn't drift.
-          onPress={() => onPick(resolveSnoozePresets(Date.now()).find((p) => p.id === o.id)?.until ?? o.until)}
+          onPress={() => {
+            const fresh = resolveSnoozePresets(Date.now(), rules).find((p) => p.id === o.id);
+            if (fresh) onPick(fresh.until);
+          }}
         />
       ))}
       {custom ? (

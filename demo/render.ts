@@ -15,7 +15,7 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PluginWorkspaceSnapshot } from "@getpaseo/plugin";
-import type { InboxEntry, InboxStateMap, UpdateMode } from "../shared/contract";
+import type { InboxEntry, InboxStateMap, SnoozePresetRule, UpdateMode } from "../shared/contract";
 import { firstParagraph, resolveUpdateDisplay, showsRunningPanel, showsUpdatePanel, type UpdateDisplay } from "../shared/update";
 import { meshAvatarSvg } from "../client/mesh-avatar";
 import {
@@ -42,6 +42,12 @@ import {
 
 /** Fixed "now" so generated pages and PNG renders are deterministic. */
 export const NOW = Date.parse("2026-12-23T12:00:00.000Z");
+export const CONFIGURED_SNOOZE_PRESETS: readonly SnoozePresetRule[] = [
+  { kind: "after", minutes: 30 },
+  { kind: "after", minutes: 120 },
+  { kind: "at", day: "tomorrow", time: "09:00" },
+  { kind: "at", day: "monday", time: "09:00" },
+];
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -276,8 +282,8 @@ add(
 
 // Snoozed: wake times from the real presets, ordered earliest first.
 const presets = resolveSnoozePresets(NOW);
-const tomorrowPreset = presets.find((p) => p.id === "at-tomorrow") ?? presets[presets.length - 1];
-const mondayPreset = presets.find((p) => p.id === "at-monday") ?? presets[presets.length - 1];
+const tomorrowPreset = presets.find((p) => p.id === "at-tomorrow-0900") ?? presets[presets.length - 1];
+const mondayPreset = presets.find((p) => p.id === "at-monday-0900") ?? presets[presets.length - 1];
 if (tomorrowPreset && mondayPreset) {
   add(
     makeWs("broken-links", "Audit broken links in the handbook", "docs", "studio", {
@@ -408,6 +414,8 @@ export interface PanelSpec {
   hostLabels?: boolean;
   /** Show the 32 px Mesh Foundry avatar beside each row; defaults to true, as in the plugin. */
   showAvatars?: boolean;
+  /** Snooze presets in open row menu; omitted uses defaults */
+  snoozePresets?: readonly SnoozePresetRule[];
 }
 
 const esc = (text: string) =>
@@ -492,9 +500,9 @@ function renderPrChip(badge: PullRequestBadge) {
   return `<span class="pr-chip tone-${badge.tone}" role="link" title="${esc(label)}" aria-label="${esc(label)}">${icon(badge.icon, 13)}${number}${check}</span>`;
 }
 
-function renderSnoozeChips(now: number) {
+function renderSnoozeChips(now: number, rules?: readonly SnoozePresetRule[]) {
   const chips: string[] = [];
-  for (const preset of resolveSnoozePresets(now)) {
+  for (const preset of resolveSnoozePresets(now, rules)) {
     chips.push(
       `<button class="chip" type="button" aria-label="Snooze: ${esc(preset.label)}"><span>${esc(preset.label)}</span><span class="when">${esc(preset.when)}</span></button>`,
     );
@@ -562,6 +570,7 @@ function renderRow(
   now: number,
   updateMode: UpdateMode,
   showAvatars: boolean,
+  snoozePresets?: readonly SnoozePresetRule[],
 ) {
   const { ws, entry } = row;
   const status = rowStatus(ws, entry, section, now);
@@ -595,7 +604,7 @@ function renderRow(
     ? `<span class="meta-host">${icon("Server", 12)}<span class="name">${esc(hostLabel)}</span></span>`
     : "";
   const prHtml = badge ? renderPrChip(badge) : "";
-  const chips = flags.snoozeOpen ? renderSnoozeChips(now) : "";
+  const chips = flags.snoozeOpen ? renderSnoozeChips(now, snoozePresets) : "";
   const updateDisplay = showsUpdatePanel(section, updateMode) ? resolveUpdateDisplay(entry?.update, updateMode) : null;
   const projectMeta = `<div class="row-meta">
             <div class="meta-line project">${icon("Folder", 12)}<span class="name">${esc(project)}</span>${hostInlineHtml}</div>
@@ -654,6 +663,7 @@ export function renderPanel(fx: Fixture, spec: PanelSpec, now = NOW) {
   const chunks: string[] = [];
   const updateMode = spec.updateMode ?? "fallback";
   const showAvatars = spec.showAvatars ?? true;
+  const snoozePresets = spec.snoozePresets;
 
   let shelfStarted = false;
   for (const section of SECTION_ORDER) {
@@ -709,7 +719,7 @@ export function renderPanel(fx: Fixture, spec: PanelSpec, now = NOW) {
         const hostLabel = spec.hostLabels
           ? (fx.hosts.find((h) => h.serverId === row.ws.hostId)?.label ?? row.ws.hostId)
           : null;
-        items.push(renderRow(fx, section, row, flags, hostLabel, now, updateMode, showAvatars));
+        items.push(renderRow(fx, section, row, flags, hostLabel, now, updateMode, showAvatars, snoozePresets));
       }
       if (section === "settled" && total > rows.length) {
         const label = `Show more (${total - rows.length} left)`;
@@ -1027,6 +1037,31 @@ export function renderCataloguePage(fx: Fixture = fixture, now = NOW) {
         pinned: hidden,
         working: hidden,
         settled: hidden,
+        inbox: {
+          shown: ["rate-limit", "orders-migration"],
+          total: 2,
+          flags: {
+            "orders-migration": { snoozeOpen: true },
+          },
+        },
+        snoozed: {
+          collapsed: false,
+          shown: ["broken-links"],
+          total: 1,
+        },
+      },
+    },
+    {
+      id: "presets",
+      headline: "Snooze, your way",
+      sub: "Up to eight presets: a relative delay, or a day and time. Edit them in Settings → Plugins → Inbox Panel.",
+      scale: 1.45,
+      spec: {
+        updateMode: "none",
+        pinned: hidden,
+        working: hidden,
+        settled: hidden,
+        snoozePresets: CONFIGURED_SNOOZE_PRESETS,
         inbox: {
           shown: ["rate-limit", "orders-migration"],
           total: 2,

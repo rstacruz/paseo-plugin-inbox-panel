@@ -1,6 +1,6 @@
 // Pure inbox logic: sections, ordering, state changes. No React or Node dependency; shared by client and server and easy to test.
 import type { PluginWorkspaceSnapshot } from "@getpaseo/plugin";
-import type { InboxEntry, InboxOp } from "./contract";
+import { DEFAULT_SNOOZE_PRESETS, type InboxEntry, type InboxOp, type SnoozePresetRule } from "./contract";
 
 /** Grace period before leaving Running, so items don't jump back and forth between turns. */
 export const GRACE_MS = 2000;
@@ -143,7 +143,7 @@ export function compact(e: InboxEntry): InboxEntry | null {
   return Object.keys(out).length ? (out as InboxEntry) : null;
 }
 
-// ---- Snooze presets (t3code's defaults without "This evening": in 1 hour, in 3 hours, tomorrow 9:00, next Monday 9:00; plus custom hours / days) ----
+// ---- Snooze presets ----
 
 export interface SnoozePreset {
   id: string;
@@ -153,35 +153,47 @@ export interface SnoozePreset {
   until: number;
 }
 
-type PresetSetting = { kind: "after"; minutes: number } | { kind: "at"; day: "today" | "tomorrow" | "monday"; time: string };
-
-const PRESET_SETTINGS: readonly PresetSetting[] = [
-  { kind: "after", minutes: 60 },
-  { kind: "after", minutes: 180 },
-  { kind: "at", day: "tomorrow", time: "09:00" },
-  { kind: "at", day: "monday", time: "09:00" },
-];
-
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const WEEKDAY_INDEX: Record<string, number> = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
 
 function hm(d: Date): string {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-function resolvePreset(setting: PresetSetting, now: number): SnoozePreset | null {
-  const nowDate = new Date(now);
-  if (setting.kind === "after") {
-    const wake = new Date(now + setting.minutes * 60_000);
-    const h = setting.minutes / 60;
-    const label = Number.isInteger(h) ? `In ${h} hour${h === 1 ? "" : "s"}` : `In ${setting.minutes} minutes`;
-    const sameDay = wake.toDateString() === nowDate.toDateString();
-    return { id: `after-${setting.minutes}`, label, when: sameDay ? hm(wake) : `${WEEKDAY[wake.getDay()]} ${hm(wake)}`, until: wake.getTime() };
+function afterMinutesLabel(minutes: number) {
+  if (minutes % 1440 === 0) {
+    const n = minutes / 1440;
+    return `In ${n} day${n === 1 ? "" : "s"}`;
   }
-  const day = nowDate.getDay();
-  const daysAhead = setting.day === "today" ? 0 : setting.day === "tomorrow" ? 1 : ((8 - day) % 7) || 7;
+  if (minutes % 60 === 0) {
+    const n = minutes / 60;
+    return `In ${n} hour${n === 1 ? "" : "s"}`;
+  }
+  return `In ${minutes} minute${minutes === 1 ? "" : "s"}`;
+}
+
+function resolvePreset(rule: SnoozePresetRule, now: number) {
+  const nowDate = new Date(now);
+  if (rule.kind === "after") {
+    const wake = new Date(now + rule.minutes * 60_000);
+    const sameDay = wake.toDateString() === nowDate.toDateString();
+    return {
+      id: `after-${rule.minutes}`,
+      label: afterMinutesLabel(rule.minutes),
+      when: sameDay ? hm(wake) : `${WEEKDAY[wake.getDay()]} ${hm(wake)}`,
+      until: wake.getTime(),
+    };
+  }
+  let daysAhead: number;
+  if (rule.day === "today") daysAhead = 0;
+  else if (rule.day === "tomorrow") daysAhead = 1;
+  else if (rule.day === "in-2-days") daysAhead = 2;
+  else if (rule.day === "in-3-days") daysAhead = 3;
+  else daysAhead = ((WEEKDAY_INDEX[rule.day]! - nowDate.getDay() + 7) % 7) || 7;
   const wake = new Date(now);
   wake.setDate(wake.getDate() + daysAhead);
-  wake.setHours(Number(setting.time.slice(0, 2)), Number(setting.time.slice(3)), 0, 0);
+  wake.setHours(Number(rule.time.slice(0, 2)), Number(rule.time.slice(3)), 0, 0);
   // Hide a time of day that has already passed today.
   if (wake.getTime() <= now) return null;
   let label: string;
@@ -189,22 +201,26 @@ function resolvePreset(setting: PresetSetting, now: number): SnoozePreset | null
     const hour = wake.getHours();
     label = hour < 12 ? "This morning" : hour < 17 ? "This afternoon" : "This evening";
   } else if (daysAhead === 1) label = "Tomorrow";
-  else label = "Next week";
-  const when = setting.day === "monday" && daysAhead > 1 ? `${WEEKDAY[wake.getDay()]} ${hm(wake)}` : hm(wake);
-  return { id: `at-${setting.day}`, label, when, until: wake.getTime() };
+  else if (rule.day === "in-2-days") label = "In 2 days";
+  else if (rule.day === "in-3-days") label = "In 3 days";
+  else label = `Next ${WEEKDAY_LONG[wake.getDay()]}`;
+  const when = daysAhead > 1 ? `${WEEKDAY[wake.getDay()]} ${hm(wake)}` : hm(wake);
+  return { id: `at-${rule.day}-${rule.time.replace(":", "")}`, label, when, until: wake.getTime() };
 }
 
-/** Snooze menu: sorted by wake-up time, one entry per minute. */
-export function resolveSnoozePresets(now: number): SnoozePreset[] {
+/** Snooze presets in configured order */
+export function resolveSnoozePresets(now: number, rules: readonly SnoozePresetRule[] = DEFAULT_SNOOZE_PRESETS) {
   const seen = new Set<number>();
-  return PRESET_SETTINGS.flatMap((s) => resolvePreset(s, now) ?? [])
-    .sort((a, b) => a.until - b.until)
-    .filter((p) => {
-      const m = Math.floor(p.until / 60_000);
-      if (seen.has(m)) return false;
-      seen.add(m);
-      return true;
-    });
+  const resolved: SnoozePreset[] = [];
+  for (const rule of rules) {
+    const preset = resolvePreset(rule, now);
+    if (!preset) continue;
+    const minute = Math.floor(preset.until / 60_000);
+    if (seen.has(minute)) continue;
+    seen.add(minute);
+    resolved.push(preset);
+  }
+  return resolved;
 }
 
 export type SnoozeUnit = "hour" | "day";
@@ -214,19 +230,49 @@ export function customSnoozeUntil(amount: number, unit: SnoozeUnit, now: number)
   return now + amount * (unit === "hour" ? 3600_000 : 86400_000);
 }
 
-/** Slash command argument: 1h, 3h, tomorrow, monday, a preset label, or any 5h / 2d. */
-export function findSnoozePreset(arg: string, now: number): SnoozePreset | undefined {
-  const presets = resolveSnoozePresets(now);
+const DEFAULT_PRESET_ALIASES: Record<string, string> = {
+  "1h": "after-60",
+  "3h": "after-180",
+  tomorrow: "at-tomorrow-0900",
+  monday: "at-monday-0900",
+  week: "at-monday-0900",
+};
+
+function findDefaultPreset(id: string, now: number) {
+  for (const rule of DEFAULT_SNOOZE_PRESETS) {
+    const preset = resolvePreset(rule, now);
+    if (preset?.id === id) return preset;
+  }
+  return undefined;
+}
+
+/** Preset for a slash command argument */
+export function findSnoozePreset(
+  arg: string,
+  now: number,
+  rules: readonly SnoozePresetRule[] = DEFAULT_SNOOZE_PRESETS,
+) {
+  const presets = resolveSnoozePresets(now, rules);
   const a = arg.trim().toLowerCase();
   if (!a) return presets[0];
-  const m = /^(\d+(?:\.\d+)?)\s*(h|hrs?|hours?|d|days?)$/.exec(a);
-  if (m && !["1h", "3h"].includes(a)) {
-    const unit: SnoozeUnit = m[2].startsWith("d") ? "day" : "hour";
-    const until = customSnoozeUntil(Number(m[1]), unit, now);
-    return { id: "custom", label: `In ${m[1]} ${unit === "hour" ? "h" : "d"}`, when: hm(new Date(until)), until };
+  const aliasId = Object.hasOwn(DEFAULT_PRESET_ALIASES, a) ? DEFAULT_PRESET_ALIASES[a] : undefined;
+  if (aliasId) return findDefaultPreset(aliasId, now);
+  const m = /^(\d+(?:\.\d+)?)\s*(m|mins?|minutes?|h|hrs?|hours?|d|days?)$/.exec(a);
+  if (m) {
+    const amount = Number(m[1]);
+    const unit = m[2].startsWith("m") ? "minute" : m[2].startsWith("h") ? "hour" : "day";
+    const factor = unit === "minute" ? 60_000 : unit === "hour" ? 3600_000 : 86400_000;
+    const until = now + amount * factor;
+    return {
+      id: "custom",
+      label: `In ${m[1]} ${unit === "minute" ? "m" : unit === "hour" ? "h" : "d"}`,
+      when: hm(new Date(until)),
+      until,
+    };
   }
-  const alias: Record<string, string> = { "1h": "after-60", "3h": "after-180", tomorrow: "at-tomorrow", monday: "at-monday", week: "at-monday" };
-  return presets.find((p) => p.id === alias[a] || p.label.replace(/\s/g, "") === a.replace(/\s/g, ""));
+  return presets.find(
+    (p) => p.id === a || p.label.replace(/\s/g, "").toLowerCase() === a.replace(/\s/g, ""),
+  );
 }
 
 // ---- Display ----
