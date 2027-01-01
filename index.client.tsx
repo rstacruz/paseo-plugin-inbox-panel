@@ -8,6 +8,7 @@ import { InboxSidebar } from "./client/sidebar";
 import { InboxPanelSettings } from "./client/settings-screen";
 import { actionRpc, type InboxOp, type SnoozePresetRule } from "./shared/contract";
 import { findSnoozePreset, resolveSnoozePresets } from "./shared/inbox";
+import { actionErrorMessage } from "./shared/optimistic";
 
 type Ctx = PluginAgentCommandContext | PluginWorkspaceCommandContext;
 
@@ -19,7 +20,9 @@ const QUICK_SNOOZE: readonly { id: string; label: string; rule: SnoozePresetRule
 ];
 
 function run(ctx: Ctx, op: InboxOp, until?: number) {
-  return ctx.rpc(actionRpc, { workspaceIds: [ctx.workspace.id], op, until }).then(() => undefined);
+  return ctx.rpc(actionRpc, { workspaceIds: [ctx.workspace.id], op, until }).then((result) => {
+    if (!result.ok) throw new Error(actionErrorMessage(op));
+  });
 }
 
 export default function contribute(client: PluginClientContext) {

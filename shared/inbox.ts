@@ -1,6 +1,6 @@
 // Pure inbox logic: sections, ordering, state changes. No React or Node dependency; shared by client and server and easy to test.
 import type { PluginWorkspaceSnapshot } from "@getpaseo/plugin";
-import { DEFAULT_SNOOZE_PRESETS, type InboxEntry, type InboxOp, type SnoozePresetRule } from "./contract";
+import { DEFAULT_SNOOZE_PRESETS, type InboxEntry, type InboxOp, type InboxStateMap, type SnoozePresetRule } from "./contract";
 
 /** Grace period before leaving Running, so items don't jump back and forth between turns. */
 export const GRACE_MS = 2000;
@@ -24,9 +24,9 @@ export function isSnoozed(e: InboxEntry | undefined, now: number): boolean {
   return e?.snoozedUntil != null && e.snoozedUntil > now;
 }
 
-/** The inbox only tracks top-level, non-background workspaces. */
+/** The inbox only tracks top-level, non-background workspaces that are not archiving. */
 export function isListed(ws: PluginWorkspaceSnapshot): boolean {
-  return !ws.background && ws.parentAgent == null;
+  return !ws.background && ws.parentAgent == null && ws.archivingAt == null;
 }
 
 /**
@@ -58,11 +58,35 @@ export function sectionOf(
   if (e?.settledAt != null && ws.status !== "running") return "settled";
   // Snoozing hides a pinned agent from Pinned until the snooze ends, then it returns to Pinned.
   if (isSnoozed(e, now)) return "snoozed";
-  if (e?.pinned || ws.pinnedAt) return "pinned";
+  if (e?.pinned !== false && (e?.pinned || ws.pinnedAt)) return "pinned";
   if (isWorking(ws, leftRunningAt, now)) return "working";
   const needsYou = ws.status === "needs_input" || ws.status === "failed";
   if (!needsYou && !isUnread(e) && now - activityTime(ws, e) > AUTO_SETTLE_MS) return "settled";
   return "inbox";
+}
+
+/** Optimistic section after an action, or null when the action removes the row. */
+export function sectionAfterOp(
+  ws: PluginWorkspaceSnapshot,
+  e: InboxEntry | undefined,
+  op: InboxOp,
+  now: number,
+  until?: number,
+): Section | null {
+  if (op === "purge") return null;
+  return sectionOf(ws, applyOp(e ?? {}, op, now, until), undefined, now);
+}
+
+/** Whether an action moves the row out of its current section or removes it. */
+export function leavesSection(
+  ws: PluginWorkspaceSnapshot,
+  e: InboxEntry | undefined,
+  section: Section,
+  op: InboxOp,
+  now: number,
+  until?: number,
+): boolean {
+  return sectionAfterOp(ws, e, op, now, until) !== section;
 }
 
 /** Sort key within a section; larger sorts higher. */
@@ -134,6 +158,12 @@ export function applyOp(e: InboxEntry, op: InboxOp, now: number, until?: number)
       // Paseo archiving is a server side effect; the archive hook removes the entry.
       return e;
   }
+}
+
+/** Saved entry ids with no matching live workspace. */
+export function staleEntryIds(state: InboxStateMap, liveWorkspaceIds: readonly string[]): string[] {
+  const live = new Set(liveWorkspaceIds);
+  return Object.keys(state).filter((id) => !live.has(id));
 }
 
 /** Drop undefined fields; an empty object becomes null (removable from state). */
