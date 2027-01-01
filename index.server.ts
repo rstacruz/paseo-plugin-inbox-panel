@@ -41,7 +41,7 @@ export default function contribute(server: PluginServerContext) {
   const summaries = new SummaryCoordinator();
   const display = server.registerSettings(displaySettings);
   const latestTurn = new Map<string, string>();
-  const archivedIds = new Set<string>();
+  const archivedIds = new Map<string, number>();
   const cleanups: Array<() => void> = [];
 
   const updateStore = (ids: readonly string[], fn: Parameters<InboxStore["update"]>[1]) => {
@@ -50,6 +50,7 @@ export default function contribute(server: PluginServerContext) {
   };
 
   const pruneStale = async (paseo: PluginHandlerContext["paseo"]) => {
+    const known = store.snapshot();
     try {
       const live = new Set<string>();
       let cursor: string | undefined;
@@ -58,7 +59,7 @@ export default function contribute(server: PluginServerContext) {
         for (const ws of page.entries) live.add(ws.id);
         cursor = page.pageInfo.nextCursor ?? undefined;
       } while (cursor);
-      const stale = staleEntryIds(store.snapshot(), [...live]);
+      const stale = staleEntryIds(known, [...live]);
       if (stale.length) store.removeMany(stale);
     } catch (error) {
       console.error("[paseo-inbox-panel] state prune failed", error instanceof Error ? error.name : "Error");
@@ -209,15 +210,23 @@ export default function contribute(server: PluginServerContext) {
 
   cleanups.push(
     server.addHook("workspace.archive.after", async ({ workspace }) => {
-      archivedIds.add(workspace.id);
+      archivedIds.set(workspace.id, Date.now());
       latestTurn.delete(workspace.id);
       store.remove(workspace.id);
+    }),
+  );
+
+  cleanups.push(
+    server.addHook("workspace.create.after", async ({ workspace }) => {
+      archivedIds.delete(workspace.id);
     }),
   );
 
   // Check for expired snoozes.
   const tick = setInterval(() => {
     const now = Date.now();
+    const archiveGuardCutoff = now - 24 * 3600 * 1000;
+    for (const [id, at] of archivedIds) if (at < archiveGuardCutoff) archivedIds.delete(id);
     const due = Object.keys(store.snapshot()).filter((id) => {
       const u = store.get(id).snoozedUntil;
       return u != null && u <= now;

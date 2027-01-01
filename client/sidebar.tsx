@@ -1064,9 +1064,17 @@ function Row({
   const appear = useMountAnim(220);
   const leave = useRef(new Animated.Value(1)).current;
   const leaveAnim = useRef<ReturnType<typeof tween> | null>(null);
+  const pendingExit = useRef<(() => void) | null>(null);
   const [height, setHeight] = useState<number | null>(null);
   const [leaving, setLeaving] = useState(false);
-  useEffect(() => () => leaveAnim.current?.stop(), []);
+  useEffect(
+    () => () => {
+      leaveAnim.current?.stop();
+      pendingExit.current?.();
+      pendingExit.current = null;
+    },
+    [],
+  );
 
   const badge = usePullRequest(wsRef);
   const toast = useToast();
@@ -1100,11 +1108,16 @@ function Row({
       return;
     }
     setLeaving(true);
+    const dispatch = () => {
+      const pending = pendingExit.current;
+      if (!pending) return;
+      pendingExit.current = null;
+      pending();
+    };
+    pendingExit.current = () => act([wsRef.id], op, until);
     const anim = tween(leave, 0, 220);
     leaveAnim.current = anim;
-    anim.start(({ finished }) => {
-      if (finished) act([wsRef.id], op, until);
-    });
+    anim.start(() => dispatch());
   };
   const active = props.active.workspace?.key === wsRef.key;
   const status = rowStatus(ws, e, section, now);
