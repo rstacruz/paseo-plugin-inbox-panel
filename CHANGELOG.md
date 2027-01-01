@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Archive workspace** no longer flashes back before disappearing: rows hide immediately until archiving finishes, and workspaces Paseo is already archiving are excluded.
+- Settle, pin, and snooze actions no longer collapse and snap back when a row stays in its section, and optimistic changes are no longer overwritten by incoming updates; failures roll back with an error toast.
+- Pin and unpin failures no longer leave inbox and Paseo pin states out of sync.
+- Late events for archived workspaces no longer recreate inbox state, and saved entries for missing workspaces are pruned.
+
 ## 0.4.1 — 2026-12-31
 
 ### Fixed
