@@ -51,9 +51,14 @@ export default function contribute(server: PluginServerContext) {
 
   const pruneStale = async (paseo: PluginHandlerContext["paseo"]) => {
     try {
-      const list = await paseo.workspaces.list();
-      const live = list.entries.map((ws) => ws.id);
-      const stale = staleEntryIds(store.snapshot(), live);
+      const live = new Set<string>();
+      let cursor: string | undefined;
+      do {
+        const page = await paseo.workspaces.list({ page: { limit: 200, ...(cursor ? { cursor } : {}) } });
+        for (const ws of page.entries) live.add(ws.id);
+        cursor = page.pageInfo.nextCursor ?? undefined;
+      } while (cursor);
+      const stale = staleEntryIds(store.snapshot(), [...live]);
       if (stale.length) store.removeMany(stale);
     } catch (error) {
       console.error("[paseo-inbox-panel] state prune failed", error instanceof Error ? error.name : "Error");
