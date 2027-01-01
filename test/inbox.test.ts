@@ -7,10 +7,15 @@ import {
   avatarCue,
   customSnoozeUntil,
   findSnoozePreset,
+  isListed,
+  leavesSection,
   onAttention,
   resolveSnoozePresets,
   rowStatus,
+  sectionAfterOp,
+  sectionOf,
   snoozeWakeLabel,
+  staleEntryIds,
 } from "../shared/inbox";
 
 const local = (y: number, m: number, d: number, h = 0, min = 0, s = 0) => new Date(y, m, d, h, min, s, 0).getTime();
@@ -228,5 +233,30 @@ describe("inbox logic", () => {
     assert.ok(finished?.dot);
     assert.equal(finished?.icon, undefined);
     assert.equal(rowStatus(ws(), applyOp(entry, "read", T0 + 1), "inbox", T0 + 1), null);
+  });
+  it("filters archiving workspaces and background or child workspaces from the list", () => {
+    assert.equal(isListed(ws()), true);
+    assert.equal(isListed(ws({ archivingAt: iso(T0) })), false);
+    assert.equal(isListed(ws({ background: true })), false);
+    assert.equal(isListed(ws({ parentAgent: { kind: "agent", key: "a1", hostId: "h1", id: "a1" } })), false);
+  });
+
+  it("predicts whether an action leaves the current section", () => {
+    const running = ws({ status: "running" });
+    const settledEntry = applyOp({}, "settle", T0);
+    assert.equal(sectionAfterOp(running, undefined, "settle", T0), "working");
+    assert.equal(leavesSection(running, undefined, "working", "settle", T0), false);
+    assert.equal(leavesSection(running, settledEntry, "working", "unsettle", T0), false);
+    assert.equal(sectionAfterOp(ws(), undefined, "settle", T0), "settled");
+    assert.equal(leavesSection(ws(), undefined, "inbox", "settle", T0), true);
+    assert.equal(leavesSection(ws(), undefined, "inbox", "purge", T0), true);
+    const pinned = ws({ pinnedAt: iso(T0) });
+    assert.equal(sectionAfterOp(pinned, undefined, "unpin", T0), "inbox");
+    assert.equal(leavesSection(pinned, undefined, "pinned", "unpin", T0), true);
+  });
+
+  it("finds saved entries with no live workspace", () => {
+    assert.deepEqual(staleEntryIds({ w1: {}, w2: {}, w3: {} }, ["w2", "w3", "w4"]), ["w1"]);
+    assert.deepEqual(staleEntryIds({}, ["w1"]), []);
   });
 });

@@ -162,6 +162,7 @@ const arbWorkspace = fc
     createdAt: optionalIso,
     lastPromptAt: optionalIso,
     statusEnteredAt: optionalIso,
+    archivingAt: optionalIso,
     background: fc.boolean(),
     parentAgent: fc.option(agentRef, { nil: null }),
   })
@@ -332,7 +333,10 @@ describe("inbox invariants", () => {
   test.prop<[PluginWorkspaceSnapshot]>([arbWorkspace])(
     "isListed only accepts top-level non-background workspaces",
     (workspace) => {
-      assert.equal(isListed(workspace), !workspace.background && workspace.parentAgent == null);
+      assert.equal(
+        isListed(workspace),
+        !workspace.background && workspace.parentAgent == null && workspace.archivingAt == null,
+      );
     },
   );
 

@@ -1,8 +1,8 @@
 // Inbox Panel server: listens in the daemon for turn finished / waiting for approval / started running, keeps inbox state and pushes it to every client.
 // Inbox state lives in the plugin's own file; pin/unpin mirror Paseo's workspace pin and the "purge" action archives workspaces in Paseo.
-import type { PluginServerContext } from "@getpaseo/plugin/server";
+import type { PluginHandlerContext, PluginServerContext } from "@getpaseo/plugin/server";
 import { actionRpc, displaySettings, stateSubscription, type InboxOp, type InboxUpdate, type UpdateMode } from "./shared/contract";
-import { applyOp, onAttention, onSnoozeTick, onTurnStart } from "./shared/inbox";
+import { applyOp, onAttention, onSnoozeTick, onTurnStart, staleEntryIds } from "./shared/inbox";
 import {
   clearPendingUpdate,
   clipText,
@@ -15,6 +15,7 @@ import {
 import { InboxStore } from "./server/store";
 import { SummaryCoordinator } from "./server/summarize";
 import { clearWorkspaceAttention } from "./server/attention";
+import { archiveWorkspaces, syncPinned } from "./server/actions";
 
 interface HookAgent {
   workspaceId: string | null;
@@ -40,17 +41,40 @@ export default function contribute(server: PluginServerContext) {
   const summaries = new SummaryCoordinator();
   const display = server.registerSettings(displaySettings);
   const latestTurn = new Map<string, string>();
+  const archivedIds = new Map<string, number>();
   const cleanups: Array<() => void> = [];
+
+  const updateStore = (ids: readonly string[], fn: Parameters<InboxStore["update"]>[1]) => {
+    const active = ids.filter((id) => !archivedIds.has(id));
+    return active.length > 0 && store.update(active, fn);
+  };
+
+  const pruneStale = async (paseo: PluginHandlerContext["paseo"]) => {
+    const known = store.snapshot();
+    try {
+      const live = new Set<string>();
+      let cursor: string | undefined;
+      do {
+        const page = await paseo.workspaces.list({ page: { limit: 200, ...(cursor ? { cursor } : {}) } });
+        for (const ws of page.entries) live.add(ws.id);
+        cursor = page.pageInfo.nextCursor ?? undefined;
+      } while (cursor);
+      const stale = staleEntryIds(known, [...live]);
+      if (stale.length) store.removeMany(stale);
+    } catch (error) {
+      console.error("[paseo-inbox-panel] state prune failed", error instanceof Error ? error.name : "Error");
+    }
+  };
 
   cleanups.push(
     server.addHook("agent.turn.after", async ({ agent, outcome, turnId }, ctx) => {
       const id = workspaceOf(agent);
-      if (!id) return;
+      if (!id || archivedIds.has(id)) return;
       const now = Date.now();
       if (turnId != null) latestTurn.set(id, turnId);
       if (outcome.kind === "canceled") {
         // Interrupted by you: not marked unread; a queued settle still lands, otherwise it returns to the inbox.
-        store.update([id], (e) => clearPendingUpdate({ ...e, returnedAt: now }));
+        updateStore([id], (e) => clearPendingUpdate({ ...e, returnedAt: now }));
         return;
       }
       if (outcome.kind === "failed") {
@@ -63,7 +87,7 @@ export default function contribute(server: PluginServerContext) {
           nextSteps: [],
           generatedAt: now,
         };
-        store.update([id], (e) => ({ ...onAttention(e, "failed", now), update: failedUpdate }));
+        updateStore([id], (e) => ({ ...onAttention(e, "failed", now), update: failedUpdate }));
         return;
       }
       let text: string | undefined;
@@ -83,13 +107,14 @@ export default function contribute(server: PluginServerContext) {
           );
         }
       }
+      if (archivedIds.has(id)) return;
       const decision = resolveCompletedTurn(turnId, latestTurn.get(id), text);
       if (decision.action === "attention") {
-        store.update([id], (e) => onAttention(e, "finished", now));
+        updateStore([id], (e) => onAttention(e, "finished", now));
         return;
       }
       if (decision.action === "clear") {
-        store.update([id], (e) => {
+        updateStore([id], (e) => {
           const attended = onAttention(e, "finished", now);
           return attended.update ? { ...attended, update: undefined } : attended;
         });
@@ -107,6 +132,7 @@ export default function contribute(server: PluginServerContext) {
           err instanceof Error ? err.name : "Error",
         );
       }
+      if (archivedIds.has(id)) return;
       if (!shouldSummarize(mode)) {
         const update: InboxUpdate = {
           turnId: turnId!,
@@ -115,7 +141,7 @@ export default function contribute(server: PluginServerContext) {
           generatedAt: now,
         };
         if (fallback) update.fallback = fallback;
-        store.update([id], (e) => ({ ...onAttention(e, "finished", now), update }));
+        updateStore([id], (e) => ({ ...onAttention(e, "finished", now), update }));
         return;
       }
       const pending: InboxUpdate = {
@@ -125,7 +151,7 @@ export default function contribute(server: PluginServerContext) {
         generatedAt: now,
       };
       if (fallback) pending.fallback = fallback;
-      store.update([id], (e) => ({ ...onAttention(e, "finished", now), update: pending }));
+      updateStore([id], (e) => ({ ...onAttention(e, "finished", now), update: pending }));
       summaries.enqueue({
         paseo: ctx.paseo,
         workspaceId: id,
@@ -135,7 +161,7 @@ export default function contribute(server: PluginServerContext) {
         text: message,
         onResult: (response, model) => {
           if (latestTurn.get(id) !== turnId) return;
-          store.update([id], (e) => {
+          updateStore([id], (e) => {
             const current = e.update;
             if (!current || current.turnId !== turnId) return null;
             if (response) {
@@ -163,17 +189,17 @@ export default function contribute(server: PluginServerContext) {
   cleanups.push(
     server.addHook("agent.permission.before", async ({ agent }) => {
       const id = workspaceOf(agent);
-      if (!id) return;
-      store.update([id], (e) => onAttention(e, "permission", Date.now()));
+      if (!id || archivedIds.has(id)) return;
+      updateStore([id], (e) => onAttention(e, "permission", Date.now()));
     }),
   );
 
   cleanups.push(
     server.addHook("agent.turn.before", async ({ agent, turnId }, ctx) => {
       const id = workspaceOf(agent);
-      if (!id) return;
+      if (!id || archivedIds.has(id)) return;
       if (turnId != null) latestTurn.set(id, turnId);
-      store.update([id], (e) => {
+      updateStore([id], (e) => {
         const next = onTurnStart(e);
         return next === e ? null : next;
       });
@@ -184,50 +210,50 @@ export default function contribute(server: PluginServerContext) {
 
   cleanups.push(
     server.addHook("workspace.archive.after", async ({ workspace }) => {
+      archivedIds.set(workspace.id, Date.now());
       latestTurn.delete(workspace.id);
       store.remove(workspace.id);
+    }),
+  );
+
+  cleanups.push(
+    server.addHook("workspace.create.after", async ({ workspace }) => {
+      archivedIds.delete(workspace.id);
     }),
   );
 
   // Check for expired snoozes.
   const tick = setInterval(() => {
     const now = Date.now();
+    const archiveGuardCutoff = now - 24 * 3600 * 1000;
+    for (const [id, at] of archivedIds) if (at < archiveGuardCutoff) archivedIds.delete(id);
     const due = Object.keys(store.snapshot()).filter((id) => {
       const u = store.get(id).snoozedUntil;
       return u != null && u <= now;
     });
-    if (due.length) store.update(due, (e) => onSnoozeTick(e, now));
+    if (due.length) updateStore(due, (e) => onSnoozeTick(e, now));
   }, 20_000);
   cleanups.push(() => clearInterval(tick));
 
   server.handle(actionRpc, async ({ workspaceIds, op, until }, ctx) => {
     const now = Date.now();
     if (op === "purge") {
-      let ok = true;
-      for (const id of workspaceIds) {
-        try {
-          await ctx.paseo.workspaces.archive(id);
-        } catch (err) {
-          ok = false;
-          console.error("[paseo-inbox-panel] archive failed", id, err);
-        }
-      }
-      return { ok };
+      const archived = await archiveWorkspaces(ctx.paseo.workspaces, workspaceIds, (id, error) => {
+        console.error("[paseo-inbox-panel] archive failed", id, error);
+      });
+      return { ok: archived.ok };
     }
     const pinned = pinnedFor(op);
-    let ok = true;
     if (pinned != null) {
-      for (const id of workspaceIds) {
-        try {
-          await ctx.paseo.workspaces.ref(id).setPinned(pinned);
-        } catch (err) {
-          ok = false;
-          console.error("[paseo-inbox-panel] pin sync failed", id, err);
-        }
-      }
+      const synced = await syncPinned(ctx.paseo.workspaces, workspaceIds, pinned, (id, error) => {
+        console.error("[paseo-inbox-panel] pin sync failed", id, error);
+      });
+      if (synced.ids.length) updateStore(synced.ids, (e) => applyOp(e, op, now, until));
+      return { ok: synced.ok };
     }
-    store.update(workspaceIds, (e) => applyOp(e, op, now, until));
+    updateStore(workspaceIds, (e) => applyOp(e, op, now, until));
     // Marking read mirrors Paseo's own clear-attention, so failed/finished attention does not linger in ws.status.
+    let ok = true;
     if (op === "read" && !(await clearWorkspaceAttention(ctx.paseo, workspaceIds))) ok = false;
     return { ok };
   });
@@ -238,6 +264,7 @@ export default function contribute(server: PluginServerContext) {
     (_input, ctx) =>
       new Promise<void>((resolve) => {
         void ctx.push({ state: store.snapshot() });
+        void pruneStale(ctx.paseo);
         const off = store.subscribe((state) => {
           void ctx.push({ state });
         });

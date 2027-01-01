@@ -18,9 +18,9 @@ import {
   activityTime,
   avatarCue,
   customSnoozeUntil,
-  applyOp,
   isSettling,
   isListed,
+  leavesSection,
   isUnread,
   recedes,
   relativeTime,
@@ -33,6 +33,7 @@ import {
   type BadgeTone,
   type PullRequestBadge,
 } from "../shared/inbox";
+import { actionErrorMessage, applyAction, optimisticState, pendingPurgeIds, type PendingAction } from "../shared/optimistic";
 import { tween, useMountAnim, useToggleAnim, webTransition } from "./anim";
 
 const SHELVES = ["working", "snoozed", "settled"] as const;
@@ -255,24 +256,33 @@ type Colors = { hover: string; active: string };
 export function InboxSidebar(props: PluginSidebarViewProps) {
   const { theme } = props;
   const now = useNow(20_000);
-  const [state, setState] = useState<InboxStateMap>({});
-  useSubscription(stateSubscription, {}, (ev) => setState(ev.state));
+  const toast = useToast();
+  const [serverState, setServerState] = useState<InboxStateMap>({});
+  const [pending, setPending] = useState<readonly PendingAction[]>([]);
+  const pendingSeq = useRef(0);
+  const state = useMemo(() => optimisticState(serverState, pending), [serverState, pending]);
+  const hiddenIds = useMemo(() => pendingPurgeIds(pending), [pending]);
+  useSubscription(stateSubscription, {}, (ev) => setServerState(ev.state));
   const call = useRpc(actionRpc);
   const act = useCallback<Act>(
     (ids, op, until) => {
       if (!ids.length) return;
-      // Purge is a Paseo archive; the archive hook pushes the resulting state back instead.
-      if (op !== "purge") {
-        const t = Date.now();
-        setState((prev) => {
-          const next = { ...prev };
-          for (const id of ids) next[id] = applyOp(prev[id] ?? {}, op, t, until);
-          return next;
-        });
-      }
-      void call({ workspaceIds: ids, op, until }).catch(() => {});
+      const action: PendingAction = { seq: ++pendingSeq.current, ids: [...ids], op, until, at: Date.now() };
+      setPending((prev) => [...prev, action]);
+      const fail = () => toast.error(actionErrorMessage(op));
+      void call({ workspaceIds: ids, op, until }).then(
+        (result) => {
+          if (result?.ok && op !== "purge") setServerState((prev) => applyAction(prev, action));
+          setPending((prev) => prev.filter((p) => p.seq !== action.seq));
+          if (!result?.ok) fail();
+        },
+        () => {
+          setPending((prev) => prev.filter((p) => p.seq !== action.seq));
+          fail();
+        },
+      );
     },
-    [call],
+    [call, toast],
   );
 
   // Viewing an unread agent for READ_AFTER_MS marks it read (it stays in the inbox). On web the clock only runs while the window is visible.
@@ -402,7 +412,7 @@ export function InboxSidebar(props: PluginSidebarViewProps) {
 
   const groups = useWorkspaces({
     hosts: activeHost ? [activeHost] : undefined,
-    where: isListed,
+    where: (ws) => isListed(ws) && !hiddenIds.has(ws.id),
     groupBy: (ws) => sectionOf(ws, state[ws.id], undefined, now),
     orderBy: (a, b) => {
       const ea = state[a.id];
@@ -1053,26 +1063,17 @@ function Row({
   const [renaming, setRenaming] = useState(false);
   const appear = useMountAnim(220);
   const leave = useRef(new Animated.Value(1)).current;
+  const leaveAnim = useRef<ReturnType<typeof tween> | null>(null);
+  const pendingExit = useRef<(() => void) | null>(null);
   const [height, setHeight] = useState<number | null>(null);
   const [leaving, setLeaving] = useState(false);
-
-  /** Slide out and collapse first, then commit the action; the row then appears in its new section (with a fade-in). */
-  const exit = useCallback(
-    (op: InboxOp, until?: number) => {
-      if (leaving) return;
-      setLeaving(true);
-      setSnoozeOpen(false);
-      setRenaming(false);
-      tween(leave, 0, 220).start(() => {
-        act([wsRef.id], op, until);
-        // Most actions move the row to another section (unmounting this one); if it stays put (e.g. settling or unsettling a running agent), spring back.
-        setTimeout(() => {
-          leave.setValue(1);
-          setLeaving(false);
-        }, 80);
-      });
+  useEffect(
+    () => () => {
+      leaveAnim.current?.stop();
+      pendingExit.current?.();
+      pendingExit.current = null;
     },
-    [act, leave, leaving, wsRef.id],
+    [],
   );
 
   const badge = usePullRequest(wsRef);
@@ -1098,6 +1099,26 @@ function Row({
   if (!ws) return null;
 
   const e = state[ws.id];
+  const exit = (op: InboxOp, until?: number) => {
+    if (leaving) return;
+    setSnoozeOpen(false);
+    setRenaming(false);
+    if (!leavesSection(ws, e, section, op, now, until)) {
+      act([wsRef.id], op, until);
+      return;
+    }
+    setLeaving(true);
+    const dispatch = () => {
+      const pending = pendingExit.current;
+      if (!pending) return;
+      pendingExit.current = null;
+      pending();
+    };
+    pendingExit.current = () => act([wsRef.id], op, until);
+    const anim = tween(leave, 0, 220);
+    leaveAnim.current = anim;
+    anim.start(() => dispatch());
+  };
   const active = props.active.workspace?.key === wsRef.key;
   const status = rowStatus(ws, e, section, now);
   const settling = isSettling(ws, e);
@@ -1108,7 +1129,7 @@ function Row({
   const unread = isUnread(e);
   const titleWeight = faded && !(updateMode !== "none" && unread) ? "400" : "500";
   const title = ws.title?.trim() || ws.name || "Untitled";
-  const pinned = section === "pinned" || e?.pinned === true || ws.pinnedAt != null;
+  const pinned = section === "pinned" || (e?.pinned !== false && (e?.pinned === true || ws.pinnedAt != null));
   const muted = theme.colors.foregroundMuted;
   // Sideboard-style row menu: always visible by default, highlighted while hovered or open.
   const lit = hovered || menuOpen;

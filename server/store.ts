@@ -60,13 +60,22 @@ export class InboxStore {
     return true;
   }
 
-  remove(id: string) {
-    if (!(id in this.state)) return;
+  removeMany(ids: readonly string[]) {
     const next = { ...this.state };
-    delete next[id];
+    let changed = false;
+    for (const id of ids) {
+      if (!(id in next)) continue;
+      delete next[id];
+      changed = true;
+    }
+    if (!changed) return;
     this.state = next;
     this.scheduleSave();
     for (const l of this.listeners) l(this.state);
+  }
+
+  remove(id: string) {
+    this.removeMany([id]);
   }
 
   subscribe(listener: (state: InboxStateMap) => void): () => void {
