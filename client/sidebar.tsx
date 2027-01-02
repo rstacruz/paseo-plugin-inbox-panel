@@ -1129,6 +1129,7 @@ function Row({
   const unread = isUnread(e);
   const titleWeight = faded && !(updateMode !== "none" && unread) ? "400" : "500";
   const title = ws.title?.trim() || ws.name || "Untitled";
+  const project = ws.projectDisplayName?.trim() ?? "";
   const pinned = section === "pinned" || (e?.pinned !== false && (e?.pinned === true || ws.pinnedAt != null));
   const muted = theme.colors.foregroundMuted;
   // Sideboard-style row menu: always visible by default, highlighted while hovered or open.
@@ -1328,10 +1329,10 @@ function Row({
                 </View>
               </View>
               {/* Without a subtitle, the second line keeps the project/host meta and PR chip; with a subtitle, its footer owns them. */}
-              {!inPanel ? (
+              {!inPanel && (badge || project || hostLabel) ? (
                 <View style={{ flexDirection: "row", alignItems: hostLabel ? "flex-start" : "center", gap: 6, minHeight: 24, paddingLeft: inset, paddingRight: updateMode !== "none" ? 8 : ROW_BOTTOM_RIGHT_INSET, paddingTop: 2, paddingBottom: 6 }}>
                   {badge ? <PullRequestChip theme={theme} badge={badge} /> : null}
-                  <RowMeta theme={theme} label={title} project={ws.projectDisplayName} hostLabel={hostLabel} onPress={open} />
+                  <RowMeta theme={theme} label={title} project={project} hostLabel={hostLabel} onPress={open} />
                 </View>
               ) : null}
               {updateDisplay ? (
@@ -1339,7 +1340,7 @@ function Row({
                   theme={theme}
                   display={updateDisplay}
                   label={title}
-                  project={ws.projectDisplayName}
+                  project={project}
                   hostLabel={hostLabel}
                   badge={badge}
                   inset={inset}
@@ -1351,7 +1352,7 @@ function Row({
                   lastPromptAt={ws.lastPromptAt}
                   theme={theme}
                   label={title}
-                  project={ws.projectDisplayName}
+                  project={project}
                   hostLabel={hostLabel}
                   badge={badge}
                   inset={inset}
@@ -1472,12 +1473,18 @@ function RowMeta({
   onPress?: () => void;
 }) {
   const muted = theme.colors.foregroundMuted;
+  const hasProject = project.length > 0;
+  if (!hasProject && !hostLabel) return null;
   const body = (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 }}>
-      <Icon name="Folder" size={12} color={muted} />
-      <Text numberOfLines={1} style={{ flexShrink: 1, color: muted, fontSize: FONT.meta, lineHeight: 18 }}>
-        {project}
-      </Text>
+      {hasProject ? (
+        <>
+          <Icon name="Folder" size={12} color={muted} />
+          <Text numberOfLines={1} style={{ flexShrink: 1, color: muted, fontSize: FONT.meta, lineHeight: 18 }}>
+            {project}
+          </Text>
+        </>
+      ) : null}
       {hostLabel ? (
         <>
           <Icon name="Server" size={12} color={muted} />
@@ -1517,6 +1524,7 @@ function PanelFooter({
   badge: PullRequestBadge | null;
   inset?: number;
 }) {
+  if (!badge && !project && !hostLabel) return null;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: inset, paddingRight: 8, paddingTop: 6 }}>
       {badge ? <PullRequestChip theme={theme} badge={badge} /> : null}
