@@ -519,9 +519,10 @@ function renderRunningPanel(promptText: string | undefined, metaHtml: string) {
             <div class="update-recap"><span class="update-ic muted" aria-hidden="true">${icon("User", 12)}</span><span class="update-text">${esc(promptText)}</span></div>
           </div>`
     : "";
+  const meta = metaHtml ? `<div class="update-meta">${metaHtml}</div>` : "";
   return `<div class="update-inline">
           ${body}
-          <div class="update-meta">${metaHtml}</div>
+          ${meta}
         </div>`;
 }
 
@@ -534,12 +535,13 @@ function renderUpdatePanel(display: UpdateDisplay, metaHtml: string) {
         .map((step, index) => `${index > 0 ? '<span class="update-muted"> · </span>' : ""}${esc(step)}`)
         .join("")}${display.moreCount > 0 ? `<span class="update-muted"> +${display.moreCount} more</span>` : ""}</span></div>`
     : "";
+  const meta = metaHtml ? `<div class="update-meta">${metaHtml}</div>` : "";
   return `<div class="update-inline">
           <div class="update-body">
             <div class="update-recap">${iconHtml}<span class="update-text">${esc(display.text)}</span></div>
             ${steps}
           </div>
-          <div class="update-meta">${metaHtml}</div>
+          ${meta}
         </div>`;
 }
 
@@ -598,29 +600,35 @@ function renderRow(
 
   const pinned = section === "pinned" || entry?.pinned === true || ws.pinnedAt != null;
   const pin = pinned ? `<span class="row-pin" title="Unpin" aria-label="Unpin">${icon("Pin", 12)}</span>` : "";
-  const project = ws.projectDisplayName || ws.name;
+  const project = ws.projectDisplayName?.trim() ?? "";
   const hasHost = hostLabel != null;
   const hostInlineHtml = hasHost
     ? `<span class="meta-host">${icon("Server", 12)}<span class="name">${esc(hostLabel)}</span></span>`
     : "";
+  const projectInlineHtml = project
+    ? `${icon("Folder", 12)}<span class="name">${esc(project)}</span>`
+    : "";
   const prHtml = badge ? renderPrChip(badge) : "";
   const chips = flags.snoozeOpen ? renderSnoozeChips(now, snoozePresets) : "";
   const updateDisplay = showsUpdatePanel(section, updateMode) ? resolveUpdateDisplay(entry?.update, updateMode) : null;
-  const projectMeta = `<div class="row-meta">
-            <div class="meta-line project">${icon("Folder", 12)}<span class="name">${esc(project)}</span>${hostInlineHtml}</div>
-          </div>`;
+  const projectMeta = project || hasHost
+    ? `<div class="row-meta">
+            <div class="meta-line project">${projectInlineHtml}${hostInlineHtml}</div>
+          </div>`
+    : "";
   const isMinimal = updateMode === "none";
   const menuButton = `<button class="row-menu${isMinimal ? " absolute" : ""}" type="button" title="More actions for ${esc(title)}" aria-label="More actions for ${esc(title)}">${icon("MoreHorizontal", 15)}</button>`;
   const isRunning = showsRunningPanel(section, updateMode);
   const inPanel = updateDisplay != null || isRunning;
   const rawPrompt = isRunning ? fx.prompts[ws.id] : undefined;
   const promptText = rawPrompt ? firstParagraph(rawPrompt) : undefined;
-  const bottomHtml = inPanel
-    ? ""
-    : `<div class="row-bottom${hasHost ? " has-host" : ""}">
+  let bottomHtml = "";
+  if (!inPanel && (prHtml || projectMeta)) {
+    bottomHtml = `<div class="row-bottom${hasHost ? " has-host" : ""}">
           ${prHtml}
           ${projectMeta}
         </div>`;
+  }
   const panelHtml = updateDisplay
     ? renderUpdatePanel(updateDisplay, `${prHtml}${projectMeta}`)
     : isRunning

@@ -152,6 +152,37 @@ describe("demo renderer", () => {
     assert.ok(catalogue.includes('aria-label="Snooze: In 30 minutes"'), "catalogue renders configured preset labels");
   });
 
+  it("hides the folder element when a workspace has no project folder", () => {
+    const bare = {
+      ...fixture,
+      workspaces: fixture.workspaces.map((ws) =>
+        ws.id === "orders-migration" || ws.id === "dark-mode" ? { ...ws, projectDisplayName: "" } : ws,
+      ),
+    };
+    const minimal = renderPanel(bare, {
+      updateMode: "none",
+      pinned: { shown: [], total: 0 },
+      inbox: { shown: ["orders-migration"], total: 1 },
+      working: { shown: [], total: 0 },
+      snoozed: { total: 0 },
+      settled: { total: 0 },
+    });
+    assert.ok(minimal.includes("Approve migration"), "the minimal row still renders");
+    assert.ok(!minimal.includes('class="row-meta"'), "no folder metadata is rendered");
+    assert.ok(!minimal.includes('class="row-bottom'), "no empty metadata line is rendered");
+    const running = renderPanel(bare, {
+      updateMode: "recap",
+      pinned: { shown: [], total: 0 },
+      inbox: { shown: [], total: 0 },
+      working: { shown: ["dark-mode"], total: 1 },
+      snoozed: { total: 0 },
+      settled: { total: 0 },
+    });
+    assert.ok(running.includes("Dark mode for the settings page"), "the running row still renders");
+    assert.ok(!running.includes('class="row-meta"'), "no folder metadata is rendered on the running row");
+    assert.ok(!running.includes('class="update-meta"'), "no empty footer is rendered on the running row");
+  });
+
   it("renders panel modes, avatar cues and catalogue frames", () => {
     assert.ok(catalogue.includes("Inbox Panel"), "catalogue uses the Inbox Panel name");
     const minimal = renderPanel(fixture, { updateMode: "none", showAvatars: false });
